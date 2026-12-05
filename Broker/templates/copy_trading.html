@@ -1,0 +1,111 @@
+{% extends "dash_base.html" %}
+{% block title %}Copy Trading{% endblock %}
+{% block heading %}Copy Trader Rankings{% endblock %}
+{% block sub %}Ranked by verified performance &amp; volume. Allocate funds to mirror simulated traders automatically.{% endblock %}
+{% block layout %}{% endblock %}
+{% block content %}
+{% if active_copies %}
+<div class="card" data-in>
+  <div class="card__head"><h3>Your active copies ({{ active_copies|length }})</h3><span class="muted" style="font-size:.85rem">Trades mirror automatically</span></div>
+  <div class="list">
+    {% for s in active_copies %}
+    <div class="li">
+      <div class="li__l">
+        <img src="{{ s.trader.avatar_url }}" alt="{{ s.trader.name }}" width="40" height="40" style="border-radius:8px;object-fit:cover">
+        <div><b>{{ s.trader.name }}</b><small>Allocated ${{ s.allocated_amount|floatformat:2 }}</small></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:.8rem">
+        <div class="li__r"><b class="{% if s.total_pnl >= 0 %}up{% else %}dn{% endif %}">{% if s.total_pnl >= 0 %}+{% endif %}${{ s.total_pnl|floatformat:2 }}</b><small>Live P/L</small></div>
+        <form method="post" action="{% url 'copy-trading' %}">{% csrf_token %}
+          <input type="hidden" name="trader_id" value="{{ s.trader.id }}">
+          <button type="submit" class="btn btn--soft" style="padding:.45rem .8rem;font-size:.82rem">Stop</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<form method="get" class="card" data-in style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
+  <input name="q" value="{{ q }}" placeholder="Search {{ total_traders }} ranked traders by name or strategy…" style="flex:1;min-width:200px;padding:.75rem 1rem;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
+  <button type="submit" class="btn btn--dark">Search</button>
+  {% if q %}<a href="{% url 'copy-trading' %}" class="btn btn--soft">Reset</a>{% endif %}
+</form>
+
+<div class="rank-list" data-in>
+  {% for t in traders %}
+  <form class="rank-card{% if t.id in copied_ids %} rank-card--active{% endif %}{% if t.rank <= 3 %} rank-card--top{{ t.rank }}{% endif %}" method="post" action="{% url 'copy-trading' %}">{% csrf_token %}
+    <input type="hidden" name="trader_id" value="{{ t.id }}">
+    <div class="rank-card__who">
+      <div class="rank-num">#{{ t.rank }}</div>
+      <img class="tplan__avatar" src="{{ t.avatar_url }}" alt="{{ t.name }}" loading="lazy">
+      <div class="rank-card__meta">
+        <span class="tplan__eyebrow">{{ t.handle }}</span>
+        <h3>{{ t.name }}</h3>
+        <p>{{ t.strategy }}</p>
+      </div>
+    </div>
+
+    <div class="rank-metrics">
+      <div class="rank-stat">
+        <small>Daily Return</small>
+        <b class="up">+{{ t.daily_return_pct }}% / day</b>
+      </div>
+      <div class="rank-stat">
+        <small>Trading Volume</small>
+        <b>${{ t.aum_usd|floatformat:0 }}</b>
+      </div>
+      <div class="rank-stat">
+        <small>Weekly P/L</small>
+        <b class="{% if t.weekly_pnl_pct >= 0 %}up{% else %}dn{% endif %}">{% if t.weekly_pnl_pct >= 0 %}+{% endif %}{{ t.weekly_pnl_pct }}%</b>
+      </div>
+      <div class="rank-stat">
+        <small>Win Rate · ROI</small>
+        <b>{{ t.win_rate }}% · +{{ t.roi_pct }}%</b>
+      </div>
+      <div class="rank-stat">
+        <small>Copiers · Term</small>
+        <b>{{ t.copiers_count }} · 6 mo</b>
+      </div>
+      <div class="rank-stat">
+        <small>Min Allocation</small>
+        <b>${{ t.min_allocation|floatformat:0 }}</b>
+      </div>
+    </div>
+
+    <div class="rank-act">
+      {% if t.id not in copied_ids %}
+      <input type="hidden" name="amount" value="{{ t.min_allocation }}">
+      {% endif %}
+      <button type="submit" class="tplan__btn">
+        {% if t.id in copied_ids %}Stop copying{% else %}Copy trader{% endif %}
+      </button>
+    </div>
+  </form>
+  {% empty %}
+  <div class="card"><p class="muted">No matching copy traders found.</p></div>
+  {% endfor %}
+</div>
+
+{% if page_obj.has_other_pages %}
+<div class="card" data-in style="display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap">
+  <span class="muted" style="font-size:.88rem">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} · {{ total_traders }} traders</span>
+  <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+    {% if page_obj.has_previous %}
+    <a class="chip" href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}">← Previous</a>
+    {% endif %}
+    {% for num in page_obj.paginator.page_range %}
+      {% if num == page_obj.number %}
+        <span class="chip is-on">{{ num }}</span>
+      {% elif num <= 2 or num >= page_obj.paginator.num_pages|add:"-1" or num >= page_obj.number|add:"-1" and num <= page_obj.number|add:"1" %}
+        <a class="chip" href="?page={{ num }}{% if q %}&q={{ q|urlencode }}{% endif %}">{{ num }}</a>
+      {% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}
+    <a class="chip" href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}">Next →</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

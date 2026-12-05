@@ -1,0 +1,115 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --fomo-bg: #06040F;
+    --fomo-card: #0E0C1A;
+    --fomo-surface: #161426;
+    --fomo-blue: #4F6BFF;
+    --fomo-green: #00D26A;
+    --fomo-red: #FF4D2E;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #06040F;
+    color: #FFFFFF;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    overflow-x: clip;
+    scroll-behavior: smooth;
+    overscroll-behavior-y: none;
+  }
+}
+
+/* Numeric tabular alignment for live prices */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Fomo dot-matrix background for charts */
+.fomo-dot-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Liquid Glass Floating Dock (exact match to Fomo iOS bottom bar) */
+.fomo-glass-dock {
+  background: linear-gradient(
+    180deg,
+    rgba(28, 26, 44, 0.78) 0%,
+    rgba(16, 14, 28, 0.88) 100%
+  );
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 18px 44px -8px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.18);
+}
+
+/* Hide scrollbars cleanly for horizontal carousels while keeping momentum */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Desktop slim dark scrollbars */
+@media (min-width: 1024px) {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #06040F;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+}
+
+/* Live price flash animations */
+@keyframes fomo-flash-up {
+  0% {
+    color: #00D26A;
+    text-shadow: 0 0 14px rgba(0, 210, 106, 0.5);
+  }
+  100% {
+    color: inherit;
+    text-shadow: none;
+  }
+}
+
+@keyframes fomo-flash-down {
+  0% {
+    color: #FF4D2E;
+    text-shadow: 0 0 14px rgba(255, 77, 46, 0.5);
+  }
+  100% {
+    color: inherit;
+    text-shadow: none;
+  }
+}
+
+.flash-up {
+  animation: fomo-flash-up 650ms ease-out;
+}
+
+.flash-down {
+  animation: fomo-flash-down 650ms ease-out;
+}

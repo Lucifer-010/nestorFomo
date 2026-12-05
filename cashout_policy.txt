@@ -1,0 +1,319 @@
+# **Wallet Activation, Security Stake & Withdrawal Protection Policy**
+
+OFFICIAL PLATFORM POLICY · WEB3 WITHDRAWAL FRAMEWORK
+
+**Effective Date:** Upon publication\
+**Applies To:** All registered platform users requesting withdrawals.
+
+## **1. Introduction**
+
+At our platform, the security of our users, digital assets, and transactions is a priority.
+
+To strengthen transaction security, reduce fraudulent withdrawal attempts, and promote responsible wallet usage, we have introduced a Wallet Activation and Security Stake Policy.
+
+Under this policy, users requesting withdrawals must connect an active and compatible cryptocurrency wallet and maintain a security stake equivalent to 15% of the requested withdrawal amount.
+
+This stake serves as a temporary security measure during a mandatory three-hour transaction review period.
+
+The policy is designed to provide users with an opportunity to identify and report suspicious or unauthorized withdrawal activities before their security stake is released.
+
+## **2. Wallet Connection and Activation Requirements**
+
+Before a withdrawal request can be processed, users must connect a compatible cryptocurrency wallet to their platform account.
+
+The connected wallet must satisfy the following requirements:
+
+- The wallet must be active and accessible.
+- The user must demonstrate control of the wallet through an approved cryptographic signature verification process.
+- The wallet must support the blockchain network used for the transaction.
+- The wallet must have sufficient available funds to meet the 15% security stake requirement.
+- The wallet must not be subject to known restrictions that prevent the required transaction or smart-contract interaction.
+
+Wallet connection and verification help establish that the withdrawal request is associated with a wallet controlled by the account holder.
+
+**Important:** Connecting a wallet does not require users to disclose their private keys, passwords, or recovery phrases.
+
+## **3. Mandatory 15% Wallet Security Stake**
+
+All withdrawal requests are subject to a security stake requirement equivalent to 15% of the requested withdrawal amount.
+
+The purpose of this requirement is to introduce an additional security checkpoint before withdrawal processing.
+
+The security stake is separate from the requested withdrawal amount and is not intended to function as a platform service fee.
+
+### **How the calculation works**
+
+The required security stake is calculated as follows:
+
+\\[ \text{Security Stake} = \text{Withdrawal Amount} \times 15\\% \\]
+
+**Illustrative examples:**
+
+| Withdrawal amount | Required stake |
+| ----------------- | -------------- |
+| $100              | $15            |
+| $500              | $75            |
+| $1,000            | $150           |
+| $2,000            | $300           |
+| $5,000            | $750           |
+| $10,000           | $1,500         |
+
+The required amount must be available in the connected wallet before the withdrawal security process can proceed.
+
+The platform must clearly identify the accepted token, blockchain network, and any applicable network fees before users authorize a transaction.
+
+## **4. Purpose and Benefits of the Security Stake**
+
+The Wallet Security Stake mechanism is designed to provide several benefits to users and the platform.
+
+**4.1 Enhanced wallet verification**
+
+Encourages users to connect and verify a compatible wallet before initiating withdrawals.
+
+**4.2 Additional fraud prevention**
+
+Introduces another verification checkpoint intended to discourage fraudulent withdrawal attempts and unauthorized account activity.
+
+**4.3 Improved transaction accountability**
+
+Provides a defined security process around withdrawal initiation and review.
+
+**4.4 User protection window**
+
+Allows users a dedicated three-hour period to identify and report suspicious withdrawal activity.
+
+**4.5 Stronger ecosystem security**
+
+Supports a more structured withdrawal environment through wallet verification, smart-contract controls, and transaction monitoring.
+
+## **5. Three-Hour Security Review Period**
+
+Every qualifying withdrawal transaction is subject to a mandatory three-hour security review period.
+
+The review period begins once the required security stake has been successfully locked in the designated smart contract and the withdrawal transaction has been initiated.
+
+During this period, the platform maintains the applicable security controls while users have an opportunity to identify and report suspicious activity.
+
+### **How the three-hour period works**
+
+**Stage 1: Withdrawal initiation**
+
+The user submits a withdrawal request and completes the required wallet verification.
+
+**Stage 2: Security stake confirmation**
+
+The required 15% security stake is locked according to the disclosed smart-contract terms.
+
+**Stage 3: Security review begins**
+
+A three-hour countdown starts from the confirmed transaction initiation timestamp.
+
+**Stage 4: Fraud monitoring and reporting**
+
+Users can contact the platform's official support channels if they notice suspicious activity, unauthorized withdrawal attempts, or transactions they did not initiate.
+
+**Stage 5: Security stake release**
+
+After the three-hour review period expires, the security stake becomes eligible for automatic release, provided there are no unresolved fraud reports or other legitimate security restrictions.
+
+## **6. Security Stake Refund Policy**
+
+The 15% security stake is designed to be refundable.
+
+It is not intended to be a permanent deposit, withdrawal penalty, or platform revenue charge.
+
+Once the mandatory three-hour security review period has been completed, the stake should be released back to the designated user-controlled wallet, subject to the disclosed smart-contract conditions.
+
+The following conditions apply:
+
+- The stake must have been successfully locked.
+- The three-hour review period must have expired.
+- No unresolved, credible fraud report or legally required restriction must prevent release.
+- The designated refund wallet must remain compatible with the relevant blockchain network.
+- Any applicable network transaction fees must be disclosed before authorization.
+
+**Refund example:**
+
+If a user requests a $1,000 withdrawal:
+
+- Withdrawal amount: $1,000.
+- Security stake: $150.
+- Review period: 3 hours.
+- Refundable stake: $150.
+
+After successful completion of the review period, the $150 security stake is eligible to be returned to the user's designated wallet.
+
+The original withdrawal amount and the security stake must be accounted for separately.
+
+## **7. Fraud Reporting and Unauthorized Transaction Protection**
+
+We encourage all users to monitor their accounts and connected wallets during the three-hour review period.
+
+If a user identifies suspicious activity, they should immediately contact the platform through its official support channels.
+
+Examples of reportable incidents include:
+
+- A withdrawal request the user did not initiate.
+- Unauthorized wallet connection activity.
+- Suspicious changes to withdrawal details.
+- Unrecognized transaction authorization requests.
+- Suspected account compromise.
+- Any indication that a third party is attempting to access or withdraw user funds without permission.
+
+Upon receiving a credible report, the platform may temporarily suspend the affected withdrawal or security stake release while investigating the incident.
+
+Users may be asked to provide relevant transaction hashes, timestamps, or other non-sensitive information to support the investigation.
+
+The platform will communicate the outcome and applicable next steps through its official support channels.
+
+## **8. Withdrawal Eligibility and Compliance**
+
+To qualify for withdrawal processing, users must:
+
+1. Maintain an active platform account in good standing.
+2. Connect a compatible cryptocurrency wallet.
+3. Complete the required wallet ownership verification.
+4. Meet the 15% security stake requirement.
+5. Authorize the relevant smart-contract interaction.
+6. Comply with applicable transaction and platform security requirements.
+
+Failure to meet these requirements may result in a withdrawal request being placed on hold until the necessary verification steps are completed.
+
+The platform reserves the right to apply additional security checks where reasonably necessary to protect users and the integrity of the ecosystem.
+
+## **9. Smart Contract Security and Transparency**
+
+Where the security stake is implemented through a smart contract, the platform will use the contract to enforce the disclosed locking and release conditions.
+
+The smart contract should:
+
+- Record the amount of the security stake.
+- Record the user's designated wallet address.
+- Record the transaction initiation timestamp.
+- Enforce the three-hour minimum review period.
+- Prevent premature release.
+- Support stake refunds when the release conditions are satisfied.
+- Provide transaction records that users can independently verify on the relevant blockchain explorer.
+
+Users should be able to identify the smart-contract address and verify applicable locking and refund transactions.
+
+No user should be required to provide private keys or recovery phrases to complete this process.
+
+## **10. Network Fees and Transaction Costs**
+
+Blockchain transactions may involve network or gas fees.
+
+Such fees are separate from the 15% security stake.
+
+Where applicable:
+
+- Network fees must be disclosed before the user authorizes a transaction.
+- The platform must distinguish between refundable stake amounts and non-refundable network fees.
+- Users should be informed if a refund transaction requires additional network fees.
+- The platform must not misrepresent network charges as part of the refundable security stake.
+
+## **11. User Responsibilities**
+
+All users are responsible for maintaining the security of their accounts and connected wallets.
+
+Users are expected to:
+
+- Keep wallet credentials confidential.
+- Never disclose private keys or recovery phrases.
+- Review transaction details before signing.
+- Connect only supported wallets.
+- Monitor withdrawal notifications.
+- Report suspicious activity immediately.
+- Use official platform communication channels.
+- Ensure that the designated refund wallet remains accessible.
+
+The platform will never require users to disclose their recovery phrases or private keys.
+
+## **12. Limitations and Security Disclaimer**
+
+While the Wallet Security Stake Policy provides additional transaction controls, no wallet verification or security mechanism can guarantee complete protection against fraud, phishing, malware, compromised devices, or unauthorized access.
+
+The three-hour review period is an additional precaution and does not guarantee that all fraudulent transactions can be detected or reversed.
+
+Blockchain transactions may be irreversible once confirmed.
+
+Users should carefully review every transaction authorization and understand the risks associated with digital asset transfers.
+
+## **13. Policy Violations and Dispute Resolution**
+
+Where suspicious or potentially fraudulent activity is identified, the platform may apply reasonable temporary security restrictions while investigating the matter.
+
+Any restriction affecting a user's security stake must be supported by a documented reason and handled in accordance with the platform's published dispute and refund procedures.
+
+Users may contact official support to:
+
+- Report unauthorized withdrawal activity.
+- Request clarification about their security stake.
+- Report a delayed refund.
+- Dispute an incorrect transaction record.
+- Request an update on an ongoing security investigation.
+
+The platform will communicate relevant findings and the next steps.
+
+## **14. Policy Updates**
+
+The platform reserves the right to update this policy when necessary to address changes in blockchain technology, security requirements, regulatory obligations, or operational procedures.
+
+Any material changes affecting the 15% security stake, refund eligibility, or three-hour review period should be communicated to users before they are applied to new transactions.
+
+Users are encouraged to review this policy periodically.
+
+## **15. User Consent and Acknowledgment**
+
+By initiating a withdrawal request, users acknowledge that they have read, understood, and agreed to the applicable Wallet Activation and Security Stake requirements.
+
+Users acknowledge that:
+
+- A compatible and active wallet is required.
+- A security stake equivalent to 15% of the requested withdrawal amount is required.
+- The security stake is separate from the withdrawal amount.
+- The security stake is refundable under the published release conditions.
+- A mandatory three-hour security review period applies.
+- Suspected fraudulent activity should be reported immediately.
+- Legitimate security investigations may temporarily delay stake release.
+
+Users must be given access to this policy before authorizing the security stake transaction.
+
+## **16. Our Commitment to Users**
+
+We believe that a secure Web3 ecosystem requires transparency, accountability, and responsible asset management.
+
+Our Wallet Activation and Security Stake Policy is designed to introduce an additional layer of protection around withdrawal transactions while ensuring that users understand their responsibilities and the conditions governing their funds.
+
+**Your assets. Your wallet. Your security.**
+
+We remain committed to making every withdrawal process transparent, verifiable, and secure.
+
+## **Recommended user-facing withdrawal confirmation**
+
+This is the shorter notice I recommend displaying immediately before users confirm a withdrawal.
+
+**Wallet Security Verification**
+
+# **15% Refundable Security Stake**
+
+Before your withdrawal can proceed, you must connect an active wallet and meet the 15% security stake requirement.
+
+Security review period
+
+**3 hours**
+
+Security stake
+
+**15% of withdrawal**
+
+Stake refund
+
+Refundable
+
+Why is this required?
+
+This additional security measure provides a three-hour review window during which you can report suspicious or unauthorized withdrawal activity. Once the review period expires and applicable security checks are cleared, your stake becomes eligible for release to your designated wallet.
+
+Never share your wallet recovery phrase or private keys. Review the full Wallet Security Stake Policy before proceeding.
+

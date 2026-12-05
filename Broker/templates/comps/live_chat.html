@@ -1,0 +1,311 @@
+{% if request.user.is_authenticated %}
+<style>
+  .lc-fab {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 99990;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 0;
+    background: var(--c-accent-deep, #3f8f6b);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.25);
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .lc-fab:hover {
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.32);
+  }
+  .lc-fab svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .lc-fab-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .lc-fab-badge[hidden] { display: none; }
+  .lc-drawer {
+    position: fixed;
+    right: 24px;
+    bottom: 88px;
+    z-index: 99995;
+    width: 350px;
+    max-width: calc(100vw - 24px);
+    height: 460px;
+    max-height: calc(100vh - 170px);
+    background: var(--c-card, #ffffff);
+    color: var(--c-ink, #1c2733);
+    border: 1px solid var(--c-line, #e2e8f0);
+    border-radius: 14px;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.24);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .lc-drawer[hidden] { display: none; }
+  .lc-drawer-head {
+    padding: 14px 16px;
+    background: var(--c-accent-deep, #3f8f6b);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .lc-drawer-head b { font-size: 14px; display: block; }
+  .lc-drawer-head small { font-size: 11px; opacity: 0.85; }
+  .lc-close {
+    background: rgba(255,255,255,0.18);
+    border: 0;
+    color: #fff;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+  }
+  .lc-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--c-bg, #f8fafc);
+  }
+  .lc-bubble {
+    max-width: 82%;
+    padding: 9px 12px;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.45;
+    word-break: break-word;
+  }
+  .lc-bubble.is-user {
+    align-self: flex-end;
+    background: var(--c-accent-deep, #3f8f6b);
+    color: #ffffff;
+  }
+  .lc-bubble.is-admin {
+    align-self: flex-start;
+    background: var(--c-card, #ffffff);
+    color: var(--c-ink, #1c2733);
+    border: 1px solid var(--c-line, #e2e8f0);
+  }
+  .lc-bubble small {
+    display: block;
+    font-size: 10px;
+    opacity: 0.7;
+    margin-top: 4px;
+  }
+  .lc-intro-fields {
+    padding: 10px 14px 0;
+    display: flex;
+    gap: 8px;
+    background: var(--c-bg, #f8fafc);
+  }
+  .lc-intro-fields[hidden] { display: none; }
+  .lc-intro-fields input {
+    width: 50%;
+    padding: 7px 10px;
+    font-size: 12px;
+    border: 1px solid var(--c-line, #cbd5e1);
+    border-radius: 8px;
+    background: var(--c-card, #fff);
+    color: var(--c-ink, #1c2733);
+  }
+  .lc-foot {
+    padding: 10px 12px;
+    border-top: 1px solid var(--c-line, #e2e8f0);
+    display: flex;
+    gap: 8px;
+    background: var(--c-card, #ffffff);
+  }
+  .lc-foot input {
+    flex: 1;
+    padding: 9px 12px;
+    border: 1px solid var(--c-line, #cbd5e1);
+    border-radius: 8px;
+    font-size: 13px;
+    background: var(--c-bg, #f8fafc);
+    color: var(--c-ink, #1c2733);
+  }
+  .lc-foot button {
+    padding: 9px 14px;
+    border-radius: 8px;
+    border: 0;
+    background: var(--c-accent-deep, #3f8f6b);
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  body.dash .lc-fab { bottom: 24px; right: 24px; }
+  body.dash .lc-drawer { bottom: 88px; right: 24px; }
+  @media (max-width: 860px) {
+    body.dash .lc-fab { bottom: 82px; right: 16px; width: 48px; height: 48px; }
+    body.dash .lc-drawer { bottom: 138px; right: 12px; }
+  }
+  @media (max-width: 560px) {
+    .lc-fab { right: 12px; bottom: 16px; width: 46px; height: 46px; }
+    .lc-drawer { right: 12px; bottom: 72px; }
+  }
+</style>
+
+<button type="button" class="lc-fab" id="lc-fab" aria-label="Live Chat Support" title="Live Chat Support">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+  </svg>
+  <span class="lc-fab-badge" id="lc-fab-badge" hidden>0</span>
+</button>
+
+<div class="lc-drawer" id="lc-drawer" hidden role="dialog" aria-label="Live Chat Support">
+  <div class="lc-drawer-head">
+    <div>
+      <b>{{ BROKER_NAME }} Live Support</b>
+      <small>Typical reply in a few minutes</small>
+    </div>
+    <button type="button" class="lc-close" id="lc-close" aria-label="Close live chat">&times;</button>
+  </div>
+  <div class="lc-intro-fields" id="lc-intro-fields" {% if request.user.is_authenticated %}hidden{% endif %}>
+    <input type="text" id="lc-name" placeholder="Your name (optional)" maxlength="80" />
+    <input type="email" id="lc-email" placeholder="Email (optional)" maxlength="120" />
+  </div>
+  <div class="lc-body" id="lc-body">
+    <div class="lc-bubble is-admin">
+      Hello! Welcome to {{ BROKER_NAME }} support. How can we help you today?
+    </div>
+  </div>
+  <form class="lc-foot" id="lc-form" data-csrf="{{ csrf_token }}">
+    <input type="text" id="lc-input" placeholder="Write a message..." autocomplete="off" maxlength="1500" />
+    <button type="submit">Send</button>
+  </form>
+</div>
+
+<script>
+(() => {
+  if (window.__lcMounted) return;
+  window.__lcMounted = true;
+  const fab = document.getElementById('lc-fab');
+  const badge = document.getElementById('lc-fab-badge');
+  const drawer = document.getElementById('lc-drawer');
+  const closeBtn = document.getElementById('lc-close');
+  const bodyEl = document.getElementById('lc-body');
+  const form = document.getElementById('lc-form');
+  const input = document.getElementById('lc-input');
+  const nameIn = document.getElementById('lc-name');
+  const emailIn = document.getElementById('lc-email');
+  const introEl = document.getElementById('lc-intro-fields');
+
+  function getCookie(name) {
+    const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  function esc(s) {
+    const d = document.createElement('div');
+    d.textContent = s || '';
+    return d.innerHTML;
+  }
+
+  let isOpen = false;
+  let lastRenderedIds = new Set();
+
+  function renderMessages(msgs) {
+    if (!msgs || !msgs.length) return;
+    if (introEl) introEl.hidden = true;
+    const html = ['<div class="lc-bubble is-admin">Hello! Welcome to {{ BROKER_NAME|escapejs }} support. How can we help you today?</div>'];
+    msgs.forEach(m => {
+      html.push(`<div class="lc-bubble ${m.sender_type === 'user' ? 'is-user' : 'is-admin'}">${esc(m.body)}<small>${esc(m.sender_name)} · ${esc(m.created_at)}</small></div>`);
+    });
+    const prevCount = lastRenderedIds.size;
+    lastRenderedIds = new Set(msgs.map(m => m.id));
+    bodyEl.innerHTML = html.join('');
+    if (msgs.length !== prevCount) bodyEl.scrollTop = bodyEl.scrollHeight;
+  }
+
+  async function poll(markRead) {
+    try {
+      const res = await fetch('/api/chat/messages/' + (markRead ? '?read=1' : ''));
+      if (!res.ok) return;
+      const data = await res.json();
+      renderMessages(data.messages);
+      if (!isOpen && data.unread > 0) {
+        badge.textContent = data.unread;
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
+    } catch (_) {}
+  }
+
+  fab.addEventListener('click', () => {
+    isOpen = !isOpen;
+    drawer.hidden = !isOpen;
+    if (isOpen) {
+      badge.hidden = true;
+      poll(true);
+      input.focus();
+    }
+  });
+  closeBtn.addEventListener('click', () => {
+    isOpen = false;
+    drawer.hidden = true;
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    try {
+      const res = await fetch('/api/chat/send/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': form.dataset.csrf || getCookie('csrftoken') || document.querySelector('[name=csrfmiddlewaretoken]')?.value || '',
+        },
+        body: JSON.stringify({
+          message: text,
+          name: nameIn ? nameIn.value.trim() : '',
+          email: emailIn ? emailIn.value.trim() : '',
+        }),
+      });
+      if (res.ok) {
+        await poll(true);
+      } else {
+        input.value = text;
+      }
+    } catch (_) {
+      input.value = text;
+    }
+  });
+
+  poll(false);
+  setInterval(() => poll(isOpen), isOpen ? 4000 : 12000);
+})();
+</script>
+{% endif %}

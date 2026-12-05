@@ -1,0 +1,581 @@
+<script>
+(function () {
+        if (window.__univLang) return; // never mount twice
+        window.__univLang = true;
+        // 1. Language Data
+        const languages = [
+          { code: "en", name: "English", region: "Global", flag: "gb" },
+          { code: "es", name: "Español", region: "Spain & Latin America", flag: "es" },
+          { code: "fr", name: "Français", region: "France & Africa", flag: "fr" },
+          { code: "de", name: "Deutsch", region: "Germany", flag: "de" },
+          { code: "pt", name: "Português", region: "Portugal & Brazil", flag: "pt" },
+          { code: "it", name: "Italiano", region: "Italy", flag: "it" },
+          { code: "tr", name: "Türkçe", region: "Türkiye", flag: "tr" },
+          { code: "zh-CN", name: "中文", region: "China", flag: "cn" },
+          { code: "ja", name: "日本語", region: "Japan", flag: "jp" },
+          { code: "ko", name: "한국어", region: "Korea", flag: "kr" },
+          { code: "cnr", name: "Crnogorski", region: "Montenegro", flag: "me" },
+          { code: "ru", name: "Русский", region: "Russia", flag: "ru" },
+          { code: "tg", name: "Тоҷикӣ", region: "Tajikistan", flag: "tj" },
+          {
+            code: "mk",
+            name: "Македонски",
+            region: "North Macedonia",
+            flag: "mk",
+          },
+          { code: "mn", name: "Монгол хэл", region: "Mongolia", flag: "mn" },
+          { code: "kk", name: "Қазақ тілі", region: "Kazakhstan", flag: "kz" },
+          { code: "uz", name: "Oʻzbekcha", region: "Uzbekistan", flag: "uz" },
+          { code: "ka", name: "ქართული", region: "Georgia", flag: "ge" },
+          { code: "lo", name: "ພາສາລາວ", region: "Laos", flag: "la" },
+          {
+            code: "az",
+            name: "Azərbaycanca",
+            region: "Azerbaijan",
+            flag: "az",
+          },
+          { code: "hy", name: "Հայերեն", region: "Armenia", flag: "am" },
+          { code: "ne", name: "नेपाली", region: "Nepal", flag: "np" },
+          { code: "vi", name: "Tiếng Việt", region: "Vietnam", flag: "vn" },
+          { code: "th", name: "ไทย", region: "Thailand", flag: "th" },
+          {
+            code: "id",
+            name: "Bahasa Indonesia",
+            region: "Indonesia",
+            flag: "id",
+          },
+          { code: "ms", name: "Bahasa Melayu", region: "Malaysia", flag: "my" },
+          { code: "ms", name: "Bahasa Melayu", region: "Brunei", flag: "bn" },
+          { code: "tl", name: "Filipino", region: "Philippines", flag: "ph" },
+          { code: "hi", name: "हिन्दी", region: "India", flag: "in" },
+          { code: "bn", name: "বাংলা", region: "Bangladesh", flag: "bd" },
+          { code: "ur", name: "اردو", region: "Pakistan", flag: "pk" },
+          { code: "ar", name: "العربية", region: "Middle East", flag: "sa" },
+          { code: "fa", name: "فارسی", region: "Iran", flag: "ir" },
+        ];
+
+        // 2. Inject Neutral Styles
+        const style = document.createElement("style");
+        style.textContent = `
+              /* Google Translate Voodoo Fixes */
+            .skiptranslate iframe,
+            .goog-te-banner-frame {
+              display: none !important;
+            }
+            
+            body {
+              top: 0px !important;
+            }
+            
+            .goog-tooltip {
+              display: none !important;
+            }
+            
+            .goog-tooltip:hover {
+              display: none !important;
+            }
+            
+            .goog-text-highlight {
+              background-color: transparent !important;
+              border: none !important;
+              box-shadow: none !important;
+            }
+            
+            #google_translate_element {
+              display: none !important;
+            }
+            
+            @keyframes progress {
+              0% {
+                transform: scaleX(0);
+              }
+            
+              50% {
+                transform: scaleX(0.5);
+              }
+            
+              100% {
+                transform: scaleX(1);
+              }
+            }
+            
+            .animate-progress {
+              animation: progress 2.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+            }
+            /* Hide floating gear button in client area (moved inside Settings page) */
+            body.dash #univ-lang-widget { display: none !important; }
+            @media (max-width: 560px) { #univ-lang-widget { left: 12px; bottom: 12px; } .univ-lang-trigger span { display: none; } }
+            /* Reset & Scoped Styles */
+            #univ-lang-widget {
+              position: fixed;
+              bottom: 24px;
+              left: 24px;
+              z-index: 99999;
+              font-family: var(--sans, system-ui, sans-serif);
+              color: var(--ink,#333);
+            }
+            #univ-lang-widget * {
+              box-sizing: border-box;
+            }
+            
+            /* Hidden Google Translate Target */
+            #google_translate_element { display: none; }
+        
+            /* Small Hovering Button */
+            .univ-lang-trigger {
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              padding: 10px 16px;
+              background-color: var(--card,#fff);
+              color: var(--ink,#374151);
+              border: 1px solid var(--line,#e5e7eb);
+              border-radius: 8px;
+              font-size: 14px;
+              font-weight: 500;
+              cursor: pointer;
+              box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+              transition: all 0.2s ease;
+            }
+            .univ-lang-trigger:hover {
+              background-color: var(--bg2,#f9fafb);
+              box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            }
+            .univ-lang-trigger { padding: 10px !important; width: 42px; height: 42px; justify-content: center; border-radius: 10px !important; }
+            .univ-lang-trigger svg { width: 20px; height: 20px; color: var(--ink,#374151); transition: transform .45s cubic-bezier(.22,.8,.2,1); }
+            .univ-lang-trigger:hover svg { transform: rotate(60deg); }
+            .univ-theme-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line,#f3f4f6); background: var(--card,#fff); }
+            .univ-theme-row span { font-size: 13px; font-weight: 600; color: var(--ink,#111827); }
+            .univ-switch { position: relative; width: 50px; height: 26px; border-radius: 999px; border: 1px solid var(--line,#d1d5db); background: var(--bg2,#e5e7eb); cursor: pointer; padding: 0; transition: background .3s; }
+            .univ-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-deep,#3f8f6b); transition: transform .3s cubic-bezier(.22,.8,.2,1); }
+            .univ-switch.is-dark::after { transform: translateX(24px); }
+            .univ-theme-meta { display: flex; align-items: center; gap: 8px; }
+            .univ-theme-lbl { font-size: 12px; color: var(--muted,#6b7280); font-weight: 500; }
+            ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+            ::view-transition-new(root) { z-index: 99999; animation: ltr-wipe .55s cubic-bezier(.22,.8,.2,1) both; }
+            @keyframes ltr-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+            .ltr-fallback-wipe { position: fixed; inset: 0; z-index: 99998; pointer-events: none; background: var(--bg); animation: ltr-wipe .5s cubic-bezier(.22,.8,.2,1) both; }
+        
+            /* Compact Popover Modal */
+            .univ-lang-popover {
+              position: absolute;
+              bottom: calc(100% + 12px);
+              left: 0;
+              width: 320px;
+              max-width: calc(100vw - 48px); /* Prevents overflow on very small screens */
+              max-height: 400px;
+              background-color: var(--card,#fff);
+              border: 1px solid var(--line,#e5e7eb);
+              border-radius: 10px;
+              box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+              display: flex;
+              flex-direction: column;
+              opacity: 0;
+              pointer-events: none;
+              transform: translateY(10px);
+              transition: all 0.2s ease;
+              overflow: hidden;
+            }
+            .univ-lang-popover.active {
+              opacity: 1;
+              pointer-events: auto;
+              transform: translateY(0);
+            }
+        
+            /* Popover Header */
+            .univ-lang-header {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              padding: 16px;
+              border-bottom: 1px solid var(--bg2,#f3f4f6);
+              background-color: var(--card,#fff);
+            }
+            .univ-lang-header h3 {
+              margin: 0;
+              font-size: 16px;
+              font-weight: 600;
+              color: var(--ink,#111827);
+            }
+            .univ-lang-close {
+              background: transparent;
+              border: none;
+              color: var(--muted,#9ca3af);
+              cursor: pointer;
+              padding: 4px;
+              border-radius: 4px;
+              display: flex;
+            }
+            .univ-lang-close:hover { background-color: var(--bg2,#f3f4f6); color: var(--ink,#374151); }
+            .univ-lang-close svg { width: 16px; height: 16px; }
+        
+            /* Search Bar */
+            .univ-lang-search-wrapper {
+              padding: 12px 16px;
+              border-bottom: 1px solid var(--bg2,#f3f4f6);
+              background-color: var(--bg2,#f9fafb);
+            }
+            .univ-lang-search {
+              width: 100%;
+              background: var(--card,#fff);
+              border: 1px solid var(--line,#d1d5db);
+              border-radius: 6px;
+              padding: 8px 12px;
+              font-size: 16px;
+              color: var(--ink,#111827);
+              outline: none;
+              transition: border-color 0.2s;
+            }
+            .univ-lang-search:focus { border-color: var(--accent-deep,#3b82f6); }
+            .univ-lang-search::placeholder { color: var(--muted,#9ca3af); }
+        
+            /* Language List */
+            .univ-lang-list {
+              overflow-y: auto;
+              flex: 1;
+              padding: 8px;
+              display: flex;
+              flex-direction: column;
+              gap: 4px;
+            }
+            
+            /* Scrollbar styling for a cleaner look */
+            .univ-lang-list::-webkit-scrollbar { width: 6px; }
+            .univ-lang-list::-webkit-scrollbar-track { background: transparent; }
+            .univ-lang-list::-webkit-scrollbar-thumb { background: var(--line,#d1d5db); border-radius: 10px; }
+        
+            /* Language Item */
+            .univ-lang-item {
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              padding: 8px;
+              border: none;
+              border-radius: 6px;
+              background: transparent;
+              cursor: pointer;
+              text-align: left;
+              transition: background 0.2s ease;
+            }
+            .univ-lang-item:hover { background-color: var(--bg2,#f3f4f6); }
+            
+            .univ-lang-flag {
+              width: 24px;
+              height: 18px;
+              border: 1px solid var(--line,#e5e7eb);
+              border-radius: 2px;
+              overflow: hidden;
+              flex-shrink: 0;
+            }
+            .univ-lang-flag img {
+              width: 100%;
+              height: 100%;
+              object-fit: cover;
+            }
+            .univ-lang-text {
+              display: flex;
+              flex-direction: column;
+            }
+            .univ-lang-name {
+              font-size: 14px;
+              font-weight: 500;
+              color: var(--ink,#111827);
+              line-height: 1.2;
+            }
+            .univ-lang-region {
+              font-size: 11px;
+              color: var(--muted,#6b7280);
+              margin-top: 2px;
+            }
+            .univ-lang-empty {
+              text-align: center;
+              padding: 24px 0;
+              color: var(--muted,#6b7280);
+              font-size: 13px;
+            }
+          `;
+        document.head.appendChild(style);
+
+        // 3. Inject HTML Structure
+        const widgetContainer = document.createElement("div");
+        widgetContainer.id = "univ-lang-widget";
+        widgetContainer.innerHTML = `
+            <!-- Hidden Translate Target -->
+            <div id="google_translate_element"></div>
+        
+            <!-- Popover Modal -->
+            <div class="univ-lang-popover" id="univ-lang-popover">
+              <div class="univ-lang-header">
+                <h3>Preferences</h3>
+                <button class="univ-lang-close" id="univ-lang-close" title="Close">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+        
+              <div class="univ-theme-row">
+                <span>Appearance</span>
+                <div class="univ-theme-meta">
+                  <em class="univ-theme-lbl" id="univ-theme-lbl" style="font-style:normal">Light</em>
+                  <button type="button" class="univ-switch" id="univ-theme-switch" aria-label="Toggle dark or light mode"></button>
+                </div>
+              </div>
+              <div class="univ-lang-search-wrapper">
+                <input type="text" class="univ-lang-search" id="univ-lang-search" placeholder="Search language..." />
+              </div>
+        
+              <div class="univ-lang-list" id="univ-lang-list"></div>
+            </div>
+        
+            <!-- Floating Gear Trigger -->
+            <button class="univ-lang-trigger" id="univ-lang-trigger" title="Language &amp; Appearance" aria-label="Language and Appearance">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z" />
+              </svg>
+            </button>
+          `;
+        document.body.appendChild(widgetContainer);
+
+        // 4. Elements & State
+        const widget = document.getElementById("univ-lang-widget");
+        const popover = document.getElementById("univ-lang-popover");
+        const trigger = document.getElementById("univ-lang-trigger");
+        const closeBtn = document.getElementById("univ-lang-close");
+        const searchInput = document.getElementById("univ-lang-search");
+        const listContainer = document.getElementById("univ-lang-list");
+        let isOpen = false;
+
+        // 5. Functions
+        const togglePopover = () => {
+          isOpen = !isOpen;
+          if (isOpen) {
+            popover.classList.add("active");
+            if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) searchInput.focus();
+          } else {
+            popover.classList.remove("active");
+            searchInput.value = "";
+            renderList("");
+          }
+        };
+
+        const closePopover = () => {
+          if (isOpen) togglePopover();
+        };
+
+        const selectLanguage = (langCode) => {
+          const host = window.location.hostname;
+          if (langCode === "en") {
+            // back to the original language: remove the translation cookie
+            const gone = "=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+            document.cookie = "googtrans" + gone;
+            document.cookie = "googtrans" + gone + "; domain=" + host;
+            document.cookie = "googtrans" + gone + "; domain=." + host;
+          } else {
+            document.cookie = `googtrans=/en/${langCode}; path=/;`;
+            document.cookie = `googtrans=/en/${langCode}; path=/; domain=${host};`;
+          }
+          localStorage.setItem("universal_lang_selected", "true");
+          closePopover();
+          window.location.reload();
+        };
+
+        const renderList = (searchTerm) => {
+          listContainer.innerHTML = "";
+          const filtered = languages.filter(
+            (l) =>
+              l.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+              l.region.toLowerCase().includes(searchTerm.toLowerCase()),
+          );
+
+          if (filtered.length === 0) {
+            listContainer.innerHTML = `<div class="univ-lang-empty">No matching languages.</div>`;
+            return;
+          }
+
+          filtered.forEach((lang) => {
+            const btn = document.createElement("button");
+            btn.className = "univ-lang-item";
+            btn.onclick = () => selectLanguage(lang.code);
+            btn.innerHTML = `
+                <div class="univ-lang-flag">
+                  <img src="https://flagcdn.com/w40/${lang.flag}.png" alt="${lang.name}">
+                </div>
+                <div class="univ-lang-text">
+                  <div class="univ-lang-name">${lang.name}</div>
+                  <div class="univ-lang-region">${lang.region}</div>
+                </div>
+              `;
+            listContainer.appendChild(btn);
+          });
+        };
+
+        // 6. Event Listeners
+        trigger.addEventListener("click", togglePopover);
+        closeBtn.addEventListener("click", closePopover);
+
+        // Close when clicking completely outside the widget
+        document.addEventListener("click", (e) => {
+          if (!widget.contains(e.target) && isOpen) {
+            closePopover();
+          }
+        });
+
+        searchInput.addEventListener("input", (e) => {
+          renderList(e.target.value);
+        });
+
+
+        // Theme toggle inside gear widget with left-to-right sweep animation
+        const themeSwitch = document.getElementById("univ-theme-switch");
+        const themeLbl = document.getElementById("univ-theme-lbl");
+        const syncThemeUI = () => {
+          const isDark = document.documentElement.dataset.mode === "dark";
+          themeSwitch?.classList.toggle("is-dark", isDark);
+          if (themeLbl) themeLbl.textContent = isDark ? "Dark" : "Light";
+        };
+        const applyTheme = (next) => {
+          const run = () => {
+            document.documentElement.dataset.mode = next;
+            try { localStorage.setItem("site_mode", next); } catch (e) {}
+            syncThemeUI();
+          };
+          if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            document.startViewTransition(run);
+          } else {
+            run();
+            const w = document.createElement("div");
+            w.className = "ltr-fallback-wipe";
+            document.body.appendChild(w);
+            setTimeout(() => w.remove(), 520);
+          }
+        };
+        themeSwitch?.addEventListener("click", () => {
+          const next = document.documentElement.dataset.mode === "dark" ? "light" : "dark";
+          applyTheme(next);
+        });
+        syncThemeUI();
+
+        // 7. Initialize
+        renderList("");
+
+        // If on Settings page (#settings-prefs-mount exists), mount inline Language & Appearance controls
+        const settingsMount = document.getElementById("settings-prefs-mount");
+        if (settingsMount) {
+          settingsMount.innerHTML = `
+            <div class="univ-theme-row" style="padding:12px 0;border-bottom:1px solid var(--line);background:transparent">
+              <span>Dark / Light Mode</span>
+              <div class="univ-theme-meta">
+                <em class="univ-theme-lbl" id="settings-theme-lbl" style="font-style:normal">Light</em>
+                <button type="button" class="univ-switch" id="settings-theme-switch" aria-label="Toggle dark or light mode"></button>
+              </div>
+            </div>
+            <div style="margin-top:12px">
+              <input type="text" class="univ-lang-search" id="settings-lang-search" placeholder="Search language..." style="margin-bottom:8px" />
+              <div class="univ-lang-list" id="settings-lang-list" style="max-height:240px;border:1px solid var(--line);border-radius:8px;background:var(--bg)"></div>
+            </div>
+          `;
+          const sSwitch = document.getElementById("settings-theme-switch");
+          const sLbl = document.getElementById("settings-theme-lbl");
+          const sSearch = document.getElementById("settings-lang-search");
+          const sList = document.getElementById("settings-lang-list");
+          const syncSettingsTheme = () => {
+            const isDark = document.documentElement.dataset.mode === "dark";
+            sSwitch?.classList.toggle("is-dark", isDark);
+            if (sLbl) sLbl.textContent = isDark ? "Dark" : "Light";
+          };
+          sSwitch?.addEventListener("click", () => {
+            const next = document.documentElement.dataset.mode === "dark" ? "light" : "dark";
+            applyTheme(next);
+            syncSettingsTheme();
+          });
+          const curCode = (document.cookie.match(/googtrans=\/en\/([^;]+)/) || [])[1] || "en";
+          const renderSettingsLangs = (q) => {
+            sList.innerHTML = "";
+            const filtered = languages.filter(
+              (l) => l.name.toLowerCase().includes(q.toLowerCase()) || l.region.toLowerCase().includes(q.toLowerCase())
+            );
+            if (!filtered.length) {
+              sList.innerHTML = '<div class="univ-lang-empty">No matching languages.</div>';
+              return;
+            }
+            filtered.forEach((lang) => {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "univ-lang-item";
+              if (lang.code === curCode) {
+                btn.style.background = "var(--accent)";
+              }
+              btn.onclick = () => selectLanguage(lang.code);
+              btn.innerHTML = `
+                <div class="univ-lang-flag"><img src="https://flagcdn.com/w40/${lang.flag}.png" alt="${lang.name}"></div>
+                <div class="univ-lang-text">
+                  <div class="univ-lang-name">${lang.name}</div>
+                  <div class="univ-lang-region">${lang.region}</div>
+                </div>
+              `;
+              sList.appendChild(btn);
+            });
+          };
+          sSearch?.addEventListener("input", (e) => renderSettingsLangs(e.target.value));
+          syncSettingsTheme();
+          renderSettingsLangs("");
+        }
+
+        // Global Google Translate Injection
+        if (!window.googleTranslateElementInit) {
+          window.googleTranslateElementInit = () => {
+            new window.google.translate.TranslateElement(
+              {
+                pageLanguage: "en",
+                layout:
+                  window.google.translate.TranslateElement.InlineLayout.SIMPLE,
+                autoDisplay: false,
+              },
+              "google_translate_element",
+            );
+          };
+          const script = document.createElement("script");
+          script.type = "text/javascript";
+          script.src =
+            "//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
+          document.body.appendChild(script);
+        }
+
+        // ---- Auto language by visitor location (first visit only) ----
+        const COUNTRY_LANG = {
+          RU: "ru", BY: "ru", KG: "ru", TJ: "tg", MK: "mk", MN: "mn", KZ: "kk", UZ: "uz", GE: "ka", LA: "lo",
+          AZ: "az", AM: "hy", NP: "ne", VN: "vi", TH: "th", ID: "id", MY: "ms", BN: "ms", PH: "tl", IN: "hi",
+          BD: "bn", PK: "ur", IR: "fa", AF: "fa",
+          SA: "ar", AE: "ar", EG: "ar", QA: "ar", KW: "ar", JO: "ar", MA: "ar", DZ: "ar", IQ: "ar", OM: "ar", BH: "ar", LB: "ar", TN: "ar",
+          ES: "es", MX: "es", AR: "es", CO: "es", CL: "es", PE: "es", VE: "es", EC: "es",
+          FR: "fr", BE: "fr", SN: "fr", CI: "fr", CM: "fr", DE: "de", AT: "de", CH: "de",
+          PT: "pt", BR: "pt", AO: "pt", MZ: "pt", IT: "it", TR: "tr", CN: "zh-CN", JP: "ja", KR: "ko",
+        };
+        const RTL = ["ar", "fa", "ur"];
+        const cookieLang = (document.cookie.match(/googtrans=\/en\/([^;]+)/) || [])[1];
+        if (cookieLang) {
+          const cur = languages.find((l) => l.code === cookieLang);
+          if (cur) trigger.title = cur.name;
+          if (RTL.includes(cookieLang)) document.documentElement.dir = "rtl";
+        }
+        const applyAuto = (lang) => {
+          localStorage.setItem("universal_lang_selected", "auto");
+          if (lang && lang !== "en") selectLanguage(lang); // sets cookie + reloads once
+        };
+        if (!localStorage.getItem("universal_lang_selected")) {
+          const fromBrowser = () => {
+            const b = (navigator.language || "en").split("-")[0];
+            return languages.some((l) => l.code === b) ? b : "en";
+          };
+          const ctl = new AbortController();
+          const timer = setTimeout(() => ctl.abort(), 3000);
+          fetch("https://ipwho.is/?fields=success,country_code", { signal: ctl.signal })
+            .then((r) => r.json())
+            .then((d) => applyAuto(d && d.success ? COUNTRY_LANG[d.country_code] || "en" : fromBrowser()))
+            .catch(() => applyAuto(fromBrowser()))
+            .finally(() => clearTimeout(timer));
+        }
+      })();
+</script>

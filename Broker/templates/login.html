@@ -1,0 +1,8 @@
+{% extends "auth_base.html" %}{% block title %}Sign in{% endblock %}
+{% block form %}<h1 style="font-size:3rem;margin-bottom:.6rem">Welcome <em>back.</em></h1><p class="muted" style="margin-bottom:2rem">Sign in to your trading account.</p>
+<form class="form" method="post" action="{% url 'login' %}">{% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+{% if form.errors %}<div class="form-err">{% for f, errs in form.errors.items %}{{ errs.0 }} {% endfor %}</div>{% endif %}
+<label class="field">Email or username<input type="text" name="identifier" autocomplete="username" maxlength="254" value="{{ form.identifier.value|default:'' }}" required></label>
+<label class="field">Password<div class="pw-wrap"><input type="password" name="password" minlength="8" maxlength="128" required><button type="button" class="pw-eye" data-pw-toggle aria-label="Show password"><svg class="i"><use href="#i-eye"/></svg></button></div></label>
+<a href="{% url 'faq' %}" class="muted" style="font-size:.85rem">Forgot password?</a><button type="submit" class="btn btn--dark btn--lg" style="justify-content:center">Sign in</button></form>
+<p class="muted" style="margin-top:1.5rem">New here? <a href="{% url 'signup' %}" style="color:var(--ink);text-decoration:underline">Open an account</a></p>{% endblock %}

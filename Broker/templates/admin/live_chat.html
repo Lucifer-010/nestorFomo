@@ -1,0 +1,270 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<style>
+  .lc-shell {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 16px;
+    height: calc(100vh - 180px);
+    min-height: 520px;
+    margin-top: 8px;
+  }
+  .lc-panel {
+    background: var(--body-bg, #fff);
+    border: 1px solid var(--hairline-color, #e5e7eb);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .lc-head {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--hairline-color, #e5e7eb);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 700;
+  }
+  .lc-list {
+    flex: 1;
+    overflow-y: auto;
+  }
+  .lc-item {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--hairline-color, #f1f5f9);
+    cursor: pointer;
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border-left: 3px solid transparent;
+  }
+  .lc-item:hover { background: rgba(63, 143, 107, 0.06); }
+  .lc-item.is-active {
+    background: rgba(63, 143, 107, 0.12);
+    border-left-color: #3f8f6b;
+  }
+  .lc-item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .lc-badge {
+    background: #ef4444;
+    color: #fff;
+    border-radius: 999px;
+    padding: 1px 7px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .lc-preview {
+    font-size: 12px;
+    opacity: 0.72;
+    margin-top: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lc-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: rgba(148, 163, 184, 0.05);
+  }
+  .lc-msg {
+    max-width: 72%;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .lc-msg.is-user {
+    align-self: flex-start;
+    background: var(--darkened-bg, #f1f5f9);
+    border: 1px solid var(--hairline-color, #e2e8f0);
+  }
+  .lc-msg.is-admin {
+    align-self: flex-end;
+    background: #3f8f6b;
+    color: #ffffff;
+  }
+  .lc-msg-meta {
+    font-size: 11px;
+    opacity: 0.72;
+    margin-top: 4px;
+  }
+  .lc-compose {
+    padding: 12px 16px;
+    border-top: 1px solid var(--hairline-color, #e5e7eb);
+    display: flex;
+    gap: 10px;
+  }
+  .lc-compose input {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--hairline-color, #cbd5e1);
+    font-size: 13px;
+  }
+  .lc-btn {
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: 0;
+    background: #3f8f6b;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .lc-btn-sec {
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--hairline-color, #cbd5e1);
+    background: transparent;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  @media (max-width: 820px) {
+    .lc-shell { grid-template-columns: 1fr; height: auto; }
+    .lc-list { max-height: 240px; }
+    .lc-messages { min-height: 300px; }
+  }
+</style>
+
+<div class="lc-shell" data-csrf="{{ csrf_token }}">
+  <div class="lc-panel">
+    <div class="lc-head">
+      <span>Conversations</span>
+      <span id="lc-count" style="font-size:12px;opacity:.7;"></span>
+    </div>
+    <div class="lc-list" id="lc-sessions"></div>
+  </div>
+
+  <div class="lc-panel">
+    <div class="lc-head">
+      <div>
+        <span id="lc-active-name">Select a conversation</span>
+        <span id="lc-active-email" style="font-size:12px;font-weight:400;opacity:.7;margin-left:8px;"></span>
+      </div>
+      <button type="button" class="lc-btn-sec" id="lc-status-btn" style="display:none;">Close Chat</button>
+    </div>
+    <div class="lc-messages" id="lc-messages">
+      <div style="margin:auto;opacity:.6;font-size:13px;">Select a conversation on the left to view messages and reply.</div>
+    </div>
+    <form class="lc-compose" id="lc-reply-form">
+      <input type="text" id="lc-reply-input" placeholder="Type your reply and press Enter..." disabled autocomplete="off" />
+      <button type="submit" class="lc-btn" id="lc-reply-btn" disabled>Send</button>
+    </form>
+  </div>
+</div>
+
+<script>
+(() => {
+  const shell = document.querySelector('.lc-shell');
+  const csrf = shell.dataset.csrf;
+  const sessionsEl = document.getElementById('lc-sessions');
+  const countEl = document.getElementById('lc-count');
+  const messagesEl = document.getElementById('lc-messages');
+  const activeNameEl = document.getElementById('lc-active-name');
+  const activeEmailEl = document.getElementById('lc-active-email');
+  const statusBtn = document.getElementById('lc-status-btn');
+  const replyForm = document.getElementById('lc-reply-form');
+  const replyInput = document.getElementById('lc-reply-input');
+  const replyBtn = document.getElementById('lc-reply-btn');
+
+  let activeId = null;
+  let activeStatus = 'open';
+
+  function esc(s) {
+    const d = document.createElement('div');
+    d.textContent = s || '';
+    return d.innerHTML;
+  }
+
+  async function loadSessions() {
+    try {
+      const res = await fetch('/admin/live-chat/api/sessions/');
+      const data = await res.json();
+      const list = data.sessions || [];
+      countEl.textContent = `${list.length} total`;
+      if (!list.length) {
+        sessionsEl.innerHTML = '<div style="padding:20px;opacity:.6;font-size:13px;">No live chat messages yet.</div>';
+        return;
+      }
+      sessionsEl.innerHTML = list.map(s => `
+        <button type="button" class="lc-item ${s.id === activeId ? 'is-active' : ''}" data-id="${s.id}">
+          <div class="lc-item-top">
+            <span>${esc(s.visitor_name)}</span>
+            ${s.unread ? `<span class="lc-badge">${s.unread}</span>` : `<span style="font-size:11px;opacity:.55;">${esc(s.last_time)}</span>`}
+          </div>
+          <div class="lc-preview">${esc(s.last_message || 'No messages yet')} · ${esc(s.status)}</div>
+        </button>
+      `).join('');
+      sessionsEl.querySelectorAll('.lc-item').forEach(btn => {
+        btn.addEventListener('click', () => openSession(Number(btn.dataset.id)));
+      });
+    } catch (_) {}
+  }
+
+  async function openSession(id, keepScroll = false) {
+    activeId = id;
+    try {
+      const res = await fetch(`/admin/live-chat/api/sessions/${id}/`);
+      const data = await res.json();
+      activeNameEl.textContent = data.visitor_name;
+      activeEmailEl.textContent = data.visitor_email ? `(${data.visitor_email})` : '';
+      activeStatus = data.status;
+      statusBtn.style.display = 'inline-block';
+      statusBtn.textContent = activeStatus === 'open' ? 'Close Chat' : 'Reopen Chat';
+      replyInput.disabled = false;
+      replyBtn.disabled = false;
+      messagesEl.innerHTML = (data.messages || []).map(m => `
+        <div class="lc-msg ${m.sender_type === 'admin' ? 'is-admin' : 'is-user'}">
+          <div>${esc(m.body)}</div>
+          <div class="lc-msg-meta">${esc(m.sender_name)} · ${esc(m.created_at)}</div>
+        </div>
+      `).join('') || '<div style="margin:auto;opacity:.6;">No messages in this conversation.</div>';
+      if (!keepScroll) messagesEl.scrollTop = messagesEl.scrollHeight;
+      loadSessions();
+    } catch (_) {}
+  }
+
+  replyForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = replyInput.value.trim();
+    if (!text || !activeId) return;
+    replyInput.value = '';
+    try {
+      const res = await fetch(`/admin/live-chat/api/sessions/${activeId}/reply/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+        body: JSON.stringify({ message: text }),
+      });
+      if (res.ok) await openSession(activeId);
+    } catch (_) {}
+  });
+
+  statusBtn.addEventListener('click', async () => {
+    if (!activeId) return;
+    const nextStatus = activeStatus === 'open' ? 'closed' : 'open';
+    await fetch(`/admin/live-chat/api/sessions/${activeId}/status/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+      body: JSON.stringify({ status: nextStatus }),
+    });
+    await openSession(activeId, true);
+  });
+
+  loadSessions();
+  setInterval(() => {
+    loadSessions();
+    if (activeId) openSession(activeId, true);
+  }, 3500);
+})();
+</script>
+{% endblock %}

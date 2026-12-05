@@ -1,0 +1,206 @@
+/* Maps Django admin variables onto the site theme (static/styles/theme.css). */
+:root, html[data-theme] {
+  --primary: var(--accent-deep);
+  --secondary: var(--ink);
+  --accent: var(--accent-deep);
+  --primary-fg: #fff;
+  --body-fg: var(--ink);
+  --body-bg: var(--bg);
+  --body-quiet-color: var(--muted);
+  --body-loud-color: var(--ink);
+  --header-color: var(--ink);
+  --header-branding-color: var(--ink);
+  --header-bg: var(--card);
+  --header-link-color: var(--ink);
+  --breadcrumbs-fg: var(--muted);
+  --breadcrumbs-link-fg: var(--ink);
+  --breadcrumbs-bg: var(--bg2);
+  --link-fg: var(--ink);
+  --link-hover-color: var(--accent-deep);
+  --link-selected-fg: var(--accent-deep);
+  --hairline-color: var(--line);
+  --border-color: var(--line);
+  --error-fg: var(--dn);
+  --message-success-bg: var(--accent);
+  --message-warning-bg: var(--accent5);
+  --message-error-bg: var(--accent2);
+  --darkened-bg: var(--bg2);
+  --selected-bg: var(--accent);
+  --selected-row: var(--accent);
+  --button-fg: var(--bg);
+  --button-bg: var(--ink);
+  --button-hover-bg: var(--accent-deep);
+  --default-button-bg: var(--ink);
+  --default-button-hover-bg: var(--accent-deep);
+  --close-button-bg: var(--muted);
+  --close-button-hover-bg: var(--ink);
+  --object-tools-fg: var(--bg);
+  --object-tools-bg: var(--ink);
+  --object-tools-hover-bg: var(--accent-deep);
+  --font-family-primary: "Inter", system-ui, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Inter", system-ui, sans-serif;
+}
+
+#header {
+  background: var(--card);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  padding: 12px 24px;
+}
+
+#header a:link, #header a:visited {
+  color: var(--ink);
+}
+
+#site-name {
+  margin: 0;
+  font-family: "Manrope", "Inter", sans-serif;
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
+}
+
+#site-name a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  text-transform: none;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.admin-badge {
+  font: 600 0.65rem/1 "Inter", sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.28rem 0.5rem;
+  border-radius: 5px;
+  background: var(--bg2);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.admin-mode-wrap {
+  display: inline-flex;
+  margin-left: 0.75rem;
+  vertical-align: middle;
+}
+
+.mode-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.mode-btn:hover { background: var(--bg2); }
+.mode-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mode-btn .i-moon { display: none; }
+html[data-mode="dark"] .mode-btn .i-sun { display: none; }
+html[data-mode="dark"] .mode-btn .i-moon { display: block; }
+
+/* Login card */
+body.login {
+  background: var(--bg);
+}
+body.login #container {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 24px 50px -30px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+body.login #header {
+  justify-content: center;
+  padding: 16px 24px;
+}
+body.login .submit-row {
+  border: 0;
+  background: transparent;
+  padding: 12px 0 0;
+  text-align: left;
+}
+body.login .submit-row input {
+  width: 100%;
+  padding: 10px 16px;
+  font-weight: 600;
+}
+
+/* Modules, forms, tables */
+.module {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.module h2, .module caption, .inline-group h2 {
+  background: var(--bg2);
+  color: var(--ink);
+  font-weight: 600;
+}
+#content h1 {
+  font-family: "Manrope", "Inter", sans-serif;
+  font-weight: 800;
+  font-size: 1.85rem;
+  letter-spacing: -0.025em;
+}
+input[type="text"], input[type="password"], input[type="email"], input[type="url"],
+input[type="number"], select, textarea, .vTextField {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px !important;
+  padding: 8px 10px;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent-deep);
+  outline: none;
+}
+.button, input[type="submit"], input[type="button"], .submit-row input, a.button {
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--bg);
+  border: 0;
+  cursor: pointer;
+}
+.button:hover, input[type="submit"]:hover, input[type="button"]:hover, .submit-row input:hover, a.button:hover {
+  background: var(--accent-deep);
+  color: #fff;
+}
+.submit-row {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#changelist-filter, #nav-sidebar {
+  background: var(--card);
+  border-color: var(--line);
+}
+#changelist-filter {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+div.breadcrumbs {
+  background: var(--bg2);
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+
+ul.messagelist{display:none}

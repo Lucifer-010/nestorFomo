@@ -1,0 +1,42 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en" data-theme="{{ THEME }}" data-default-mode="{{ DEFAULT_MODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ BROKER_NAME }}{% endblock %} · {{ BROKER_NAME }}</title>
+  <meta name="description" content="{% block desc %}Trade global markets with calm, clarity and institutional-grade execution.{% endblock %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500..800&amp;family=Inter:wght@300..600&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/lenis@1.1.20/dist/lenis.css">
+  <script src="{% static 'scripts/mode.js' %}"></script>
+  <link rel="icon" href="{% url 'favicon' %}" type="image/svg+xml">
+  <link rel="alternate icon" href="{% static 'images/favicon-32.png' %}" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
+  <meta name="theme-color" content="#f6f8fb">
+  <link rel="stylesheet" href="{% static 'styles/theme.css' %}"><link rel="stylesheet" href="{% static 'styles/brand.css' %}">
+  <link rel="stylesheet" href="{% static 'styles/main.css' %}">
+  <link rel="stylesheet" href="{% static 'styles/tailwind.css' %}">
+  {% block head %}{% endblock %}
+  {% if THEME_OVERRIDES %}<style>{{ THEME_OVERRIDES|safe }}</style>{% endif %}
+</head>
+<body data-page="{{ slug|default:'home' }}">
+  {% include "comps/icons.html" %}
+  <div class="preloader" aria-hidden="true"><span class="preloader__mark">{% include "comps/logo.html" %}</span></div>
+  <div class="cursor" aria-hidden="true"></div>
+
+  {% include "comps/nav.html" %}
+
+  <main id="main">{% block content %}{% endblock %}</main>
+
+  {% include "comps/base_footer.html" %}
+
+  <script src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="{% static 'scripts/main.js' %}"></script>
+  {% block scripts %}{% endblock %}
+{% include "comps/live_chat.html" %}
+{% include "comps/toasts.html" %}
+</body>
+</html>

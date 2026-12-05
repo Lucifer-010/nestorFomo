@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Trade global markets with precision{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'styles/home.css' %}">{% endblock %}
+{% block scripts %}<script src="{% static 'scripts/home.js' %}"></script>{% endblock %}
+{% block content %}
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero__grid">
+    <div>
+      <span class="eyebrow" data-intro>Regulated multi-asset broker</span>
+      <h1 data-lines>Trade global<br>markets with<br><em>precision.</em></h1>
+      <p class="lead" data-intro>Forex, gold, indices, stocks and crypto on one account. Raw spreads from 0.0 pips and fills in under 30&nbsp;ms.</p>
+      <div class="hero__actions" data-intro>
+        <a href="{% url 'signup' %}" class="btn btn--dark btn--lg" data-magnetic>Open live account <span class="arr">→</span></a>
+        <a href="{% url 'signup' %}" class="btn btn--soft btn--lg">Try free demo</a>
+      </div>
+      <ul class="trust" data-intro>
+        <li>Segregated client funds</li><li>Negative balance protection</li><li>24/5 human support</li>
+      </ul>
+    </div>
+    <div class="hero__media" data-intro>
+      <div class="photo photo--tall"><img src="{% static 'images/hero.jpg' %}" alt="Trader at a bright workspace" data-parallax-img></div>
+      <div class="terminal">
+        <div class="terminal__head"><b>EUR / USD</b><small class="muted">M1</small></div>
+        <div class="terminal__price"><span data-live-price>1.0842</span><small data-live-chg>▲ 0.12%</small></div>
+        <canvas class="livechart" data-candles></canvas>
+        <div class="terminal__row"><div class="quote tint-blush"><span>Sell</span><span data-bid>1.0841</span></div><div class="quote tint-sage"><span>Buy</span><span data-ask>1.0843</span></div></div>
+      </div>
+      <div class="float float--2"><span class="muted">Today's P/L</span><b class="up">+$1,284.60</b></div>
+      <div class="float float--1"><span class="muted">Order filled</span><b>28 ms</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- LIVE QUOTES -->
+<section class="quotes-sec">
+  <div class="wrap">
+    <div class="quotes" data-stagger>
+      <a href="{% url 'markets' %}" class="qcard" data-quote="EUR/USD"><div class="qcard__top"><span class="mkt-cell"><img class="mkt-ico" src="{% static 'images/markets/fx-eur-usd.svg' %}" alt="EUR/USD"><b>EUR/USD</b></span><span class="q-chg"></span></div><div class="q-price"></div><svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none"><path/></svg></a>
+      <a href="{% url 'markets' %}" class="qcard" data-quote="XAU/USD"><div class="qcard__top"><span class="mkt-cell"><img class="mkt-ico" src="{% static 'images/markets/fx-xau-usd.svg' %}" alt="XAU/USD"><b>XAU/USD</b></span><span class="q-chg"></span></div><div class="q-price"></div><svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none"><path/></svg></a>
+      <a href="{% url 'markets' %}" class="qcard" data-quote="NAS100"><div class="qcard__top"><span class="mkt-cell"><img class="mkt-ico" src="{% static 'images/markets/idx-nas100.svg' %}" alt="NAS100"><b>NAS100</b></span><span class="q-chg"></span></div><div class="q-price"></div><svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none"><path/></svg></a>
+      <a href="{% url 'markets' %}" class="qcard" data-quote="BTC/USD"><div class="qcard__top"><span class="mkt-cell"><img class="mkt-ico" src="{% static 'images/markets/crypto-btc.svg' %}" alt="BTC/USD"><b>BTC/USD</b></span><span class="q-chg"></span></div><div class="q-price"></div><svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none"><path/></svg></a>
+    </div>
+  </div>
+</section>
+
+<!-- NUMBERS -->
+<section class="numbers">
+  <div class="wrap">
+    <div class="numbers__grid" data-stagger>
+      <div><b data-count="350" data-suffix="k+">0</b><span>Active traders</span></div>
+      <div><b data-count="48" data-prefix="$" data-suffix="B">0</b><span>Monthly volume</span></div>
+      <div><b data-count="1200" data-suffix="+">0</b><span>Instruments</span></div>
+      <div><b data-count="150" data-suffix="+">0</b><span>Countries</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- BENTO -->
+<section>
+  <div class="wrap">
+    <div class="section-head"><div><span class="eyebrow">Why {{ BROKER_NAME }}</span><h2 data-lines-scroll>Built for traders<br>who <em>count costs.</em></h2></div>
+      <p class="lead" data-reveal>Tight pricing, deep liquidity and tools that stay out of your way.</p></div>
+    <div class="bento" data-stagger>
+      <article class="tile tile--exec">
+        <span class="label">Execution</span><h3>Average fill in <em data-count="28" data-suffix=" ms">0</em></h3>
+        <p>Equinix co-location and no last look. Orders hit the book, not a dealing desk.</p>
+        <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </article>
+      <article class="tile tile--spread">
+        <span class="label">Spreads · EUR/USD</span><h3>Pay less per trade</h3>
+        <div class="cmp"><div><span>{{ BROKER_NAME }}</span><i data-bar="12"></i><b>0.1</b></div><div><span>Industry avg.</span><i data-bar="100" class="alt"></i><b>1.2</b></div></div>
+      </article>
+      <article class="tile tile--img"><img src="{% static 'images/security.jpg' %}" alt="Secure mobile trading" loading="lazy"><div><span class="label">Security</span><h3>Funds held in tier-1 banks</h3></div></article>
+      <article class="tile tile--lev"><span class="label">Leverage</span><h3>Up to <em>1:500</em></h3><p>Flexible leverage with negative balance protection on every account.</p></article>
+      <article class="tile tile--plat"><span class="label">Platforms</span><h3>Web, desktop, mobile, API</h3><p>One account across every device. FIX 4.4 and REST for algos.</p>
+        <a href="{% url 'platforms' %}" class="btn btn--soft" style="margin-top:1rem">Explore platforms <span class="arr">→</span></a></article>
+      <article class="tile tile--img tile--sup"><img src="{% static 'images/support.jpg' %}" alt="Support specialist" loading="lazy"><div><span class="label">Support</span><h3>Real people, 24/5</h3></div></article>
+    </div>
+  </div>
+</section>
+
+<!-- MARKETS -->
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="section-head"><div><span class="eyebrow">Markets</span><h2 data-lines-scroll>One account,<br><em>every market.</em></h2></div>
+      <a href="{% url 'markets' %}" class="btn btn--soft">All instruments <span class="arr">→</span></a></div>
+    <div class="card mk" data-reveal>
+      <div class="chips mk__tabs" data-mk-tabs>
+        <button class="chip is-on" data-t="forex">Forex</button><button class="chip" data-t="metals">Metals</button><button class="chip" data-t="indices">Indices</button><button class="chip" data-t="crypto">Crypto</button><button class="chip" data-t="stocks">Stocks</button><button class="chip" data-t="energy">Energy</button>
+      </div>
+      <div class="mk__head"><span>Instrument</span><span>Price</span><span>24h</span><span class="hide-s">Trend</span><span></span></div>
+      <div class="mk__list" data-mk-list></div>
+    </div>
+  </div>
+</section>
+
+<!-- CALCULATOR -->
+<section class="band">
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow">Trading calculator</span>
+      <h2 data-lines-scroll style="margin:1rem 0 1.2rem">Know your numbers<br><em>before you click.</em></h2>
+      <p class="lead">Estimate margin, pip value and spread cost for any position size. No surprises when you place the trade.</p>
+      <ul class="checks"><li>Raw spreads, flat commission</li><li>No requotes, no last look</li><li>Instant margin preview in the ticket</li></ul>
+    </div>
+    <form class="card calc" data-calc onsubmit="return false" data-reveal>
+      <label class="field">Instrument<select data-c="sym"><option>EUR/USD</option><option>GBP/USD</option><option>XAU/USD</option><option>BTC/USD</option></select></label>
+      <div class="row2">
+        <label class="field">Volume (lots)<input data-c="lots" value="1.00" inputmode="decimal"></label>
+        <label class="field">Leverage<select data-c="lev"><option>1:30</option><option>1:100</option><option selected>1:200</option><option>1:500</option></select></label>
+      </div>
+      <div class="calc__out">
+        <div><span class="label">Margin required</span><b data-o="margin">—</b></div>
+        <div><span class="label">Pip value</span><b data-o="pip">—</b></div>
+        <div><span class="label">Spread cost</span><b data-o="spread">—</b></div>
+        <div><span class="label">Commission (round turn)</span><b data-o="comm">—</b></div>
+      </div>
+      <p class="muted" style="font-size:.78rem">Estimates for illustration. Raw account pricing.</p>
+    </form>
+  </div>
+</section>
+
+<!-- STEPS -->
+<section class="hscroll">
+  <div class="hscroll__pin"><div class="hscroll__track">
+    <div class="hscroll__intro"><span class="eyebrow">Getting started</span><h2>From sign-up to <em>first trade</em> in minutes.</h2><p class="lead">Four steps. Scroll to follow along.</p></div>
+    <div class="step tint-sage"><span class="num">01</span><div><h3>Create your account</h3><p>Email, a few details, and you're in. Pick a base currency and platform.</p></div></div>
+    <div class="step tint-blush"><span class="num">02</span><div><h3>Confirm your details</h3><p>Enter your name, email, phone number and country to set up your profile.</p></div></div>
+    <div class="step tint-sky"><span class="num">03</span><div><h3>Fund your account</h3><p>Cards, bank transfer or crypto. Withdrawals are processed within 24 hours.</p></div></div>
+    <div class="step tint-lav"><span class="num">04</span><div><h3>Start trading</h3><p>Web, desktop or mobile with one-click trading and advanced charting.</p></div></div>
+  </div></div>
+</section>
+
+<!-- INFRASTRUCTURE -->
+<section>
+  <div class="wrap split">
+    <div class="photo photo--land" data-reveal><img src="{% static 'images/infrastructure.jpg' %}" alt="Data centre corridor" data-parallax-img loading="lazy"></div>
+    <div>
+      <span class="eyebrow">Infrastructure</span><h2 data-lines-scroll style="margin:1rem 0 1.2rem">Serious tech<br>under the hood.</h2>
+      <div class="dcs" data-stagger>
+        <div><b>LD4</b><span>London</span><i data-lat="0.8">0.8 ms</i></div>
+        <div><b>NY4</b><span>New York</span><i data-lat="0.9">0.9 ms</i></div>
+        <div><b>TY3</b><span>Tokyo</span><i data-lat="1.1">1.1 ms</i></div>
+      </div>
+      <ul class="checks"><li>Aggregated liquidity from 20+ tier-1 providers</li><li>99.99% uptime with automatic failover</li></ul>
+      <a href="{% url 'infrastructure' %}" class="btn btn--dark" style="margin-top:1.6rem">See the stack <span class="arr">→</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="section-head"><div><span class="eyebrow">Traders say</span><h2 data-lines-scroll>Trusted by <em>350,000</em> traders.</h2></div><div class="rating"><b>4.8</b><span class="muted">/ 5 from 12,400 reviews</span></div></div>
+  </div>
+  <div class="reviews" data-reveal>
+    <figure class="review"><blockquote>Fills are instant and spreads are exactly what is advertised. Moved my whole account over in a week.</blockquote><figcaption><b>Daniel K.</b><span>Forex trader, Germany</span></figcaption></figure>
+    <figure class="review"><blockquote>Withdrawals landed the next morning. Support answered on live chat in under two minutes.</blockquote><figcaption><b>Priya S.</b><span>Swing trader, UAE</span></figcaption></figure>
+    <figure class="review"><blockquote>The API is clean and the latency is excellent. My algos run better here than anywhere else.</blockquote><figcaption><b>Marco R.</b><span>Quant developer, Italy</span></figcaption></figure>
+    <figure class="review"><blockquote>Clear fees, clean platform. I finally know the cost of every trade before I place it.</blockquote><figcaption><b>Amara M.</b><span>Gold trader, UK</span></figcaption></figure>
+  </div>
+</section>
+
+<!-- PAYMENTS + FAQ -->
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="pay" data-stagger>
+      <div><img class="mkt-ico" src="{% static 'images/payments/visa.svg' %}" alt="Visa" loading="lazy"><span>Visa</span></div>
+      <div><img class="mkt-ico" src="{% static 'images/payments/mastercard.svg' %}" alt="Mastercard" loading="lazy"><span>Mastercard</span></div>
+      <div><img class="mkt-ico" src="{% static 'images/payments/paypal.svg' %}" alt="PayPal" loading="lazy"><span>PayPal</span></div>
+      <div><img class="mkt-ico" src="{% static 'images/payments/cashapp.svg' %}" alt="Cash App" loading="lazy"><span>Cash App</span></div>
+      <div><img class="mkt-ico" src="{% static 'images/payments/applepay.svg' %}" alt="Apple Pay" loading="lazy"><span>Apple Pay</span></div>
+      <div><img class="mkt-ico" src="{% static 'images/payments/bank.svg' %}" alt="Bank transfer" loading="lazy"><span>Bank transfer</span></div>
+      <div><img class="mkt-ico" src="{% static 'images/coins/mining-btc.svg' %}" alt="Bitcoin" loading="lazy"><span>Bitcoin</span></div>
+      <div><img class="mkt-ico" src="{% static 'images/payments/usdt.svg' %}" alt="USDT" loading="lazy"><span>USDT</span></div>
+    </div>
+    <div class="split" style="margin-top:4rem;align-items:start">
+      <div><span class="eyebrow">FAQ</span><h2 data-lines-scroll style="margin:1rem 0 1rem">Quick answers.</h2><p class="lead">Still unsure? Our team is on live chat 24/5.</p><a href="{% url 'faq' %}" class="btn btn--soft" style="margin-top:1.4rem">All questions <span class="arr">→</span></a></div>
+      <div class="faq" data-reveal>
+        <details><summary>What is the minimum deposit?</summary><p>$100 for Standard accounts, $500 for Raw. Demo accounts are free and unlimited.</p></details>
+        <details><summary>How fast are withdrawals?</summary><p>Most requests are processed within 24 hours. Cards and crypto usually arrive the same day.</p></details>
+        <details><summary>Is my money safe?</summary><p>Client funds are segregated in tier-1 banks, and every account has negative balance protection.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap"><div class="cta" data-reveal>
+    <h2>Start trading in <em>minutes.</em></h2><p class="lead">Open a free demo with $50,000 in virtual funds. No card required.</p>
+    <a href="{% url 'signup' %}" class="btn btn--dark btn--lg" data-magnetic>Get started <span class="arr">→</span></a>
+  </div></div>
+</section>
+{% endblock %}

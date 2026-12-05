@@ -1,0 +1,40 @@
+{% extends "auth_base.html" %}
+{% block title %}Verify email{% endblock %}
+{% block form %}
+<h1 style="font-size:2.6rem;margin-bottom:.6rem">Verify your <em>email.</em></h1>
+<p class="muted" style="margin-bottom:2rem">
+  We sent a 6-digit verification code to <strong style="color:var(--ink)">{{ masked_email }}</strong>. Enter it below to activate your {{ BROKER_NAME }} account.
+</p>
+
+{% if error %}
+<div class="form-err" style="margin-bottom:1.2rem">{{ error }}</div>
+{% endif %}
+
+<form class="form" method="post" action="{% url 'verify_otp' %}">
+  {% csrf_token %}
+  <label class="field">
+    6-digit verification code
+    <input
+      type="text"
+      name="otp_code"
+      inputmode="numeric"
+      pattern="[0-9]{6}"
+      maxlength="6"
+      autocomplete="one-time-code"
+      placeholder="000000"
+      required
+      autofocus
+      style="font-family:monospace;font-size:1.5rem;letter-spacing:.35em;text-align:center;"
+    >
+  </label>
+  <button type="submit" class="btn btn--dark btn--lg" style="justify-content:center">Verify &amp; create account</button>
+</form>
+
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:1.5rem;gap:12px;flex-wrap:wrap;">
+  <form method="post" action="{% url 'resend_signup_otp' %}" style="margin:0;">
+    {% csrf_token %}
+    <button type="submit" class="btn btn--soft" style="font-size:.85rem;">Resend code</button>
+  </form>
+  <a href="{% url 'signup' %}" class="muted" style="font-size:.85rem;text-decoration:underline;">Use a different email</a>
+</div>
+{% endblock %}

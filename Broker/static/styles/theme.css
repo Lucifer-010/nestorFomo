@@ -1,0 +1,62 @@
+/* ============================================================
+   THEME — colours for the whole broker (site, client area, admin).
+   • Pick a palette with THEME=sage|ocean|rose|sand in .env
+   • Light / dark is a separate switch (data-mode on <html>), saved in
+     the visitor's localStorage. Light is the default.
+   ============================================================ */
+
+/* ---- 1. Palettes (raw light colours) ---- */
+:root, [data-theme="sage"]{
+  --c-bg:#f6f8fb; --c-bg2:#eaeff5; --c-card:#ffffff; --c-ink:#1c2733; --c-muted:#6b7a89;
+  --c-accent:#d6e6dc; --c-accent-deep:#3f8f6b;
+  --c-accent2:#f4ddd6; --c-accent3:#d5e5f2; --c-accent4:#e2dcf2; --c-accent5:#f1e6cc;
+}
+[data-theme="ocean"]{
+  --c-bg:#f3f7fa; --c-bg2:#e5edf3; --c-card:#ffffff; --c-ink:#14283a; --c-muted:#667b8c;
+  --c-accent:#d3e6f3; --c-accent-deep:#2f7fb0;
+  --c-accent2:#e6dcf2; --c-accent3:#d5eee6; --c-accent4:#dde4f4; --c-accent5:#efe7d3;
+}
+[data-theme="rose"]{
+  --c-bg:#faf5f4; --c-bg2:#f2e8e6; --c-card:#ffffff; --c-ink:#33242a; --c-muted:#8a7a7e;
+  --c-accent:#f4dad4; --c-accent-deep:#c0566a;
+  --c-accent2:#e6dcf2; --c-accent3:#d6e6e1; --c-accent4:#f2e5ca; --c-accent5:#dfe8d4;
+}
+[data-theme="sand"]{
+  --c-bg:#f8f4ea; --c-bg2:#eee6d4; --c-card:#fffdf8; --c-ink:#33301f; --c-muted:#857f6b;
+  --c-accent:#ecdcb6; --c-accent-deep:#a58a3c;
+  --c-accent2:#ead3c6; --c-accent3:#d3e0d0; --c-accent4:#ddd9e8; --c-accent5:#d6e0e4;
+}
+
+/* ---- 2. Light mode (default) ---- */
+html{
+  --bg:var(--c-bg); --bg2:var(--c-bg2); --card:var(--c-card);
+  --ink:var(--c-ink); --on-ink:var(--c-bg); --muted:var(--c-muted);
+  --panel:var(--c-ink); --on-panel:var(--c-bg);
+  --line:color-mix(in srgb,var(--c-ink) 11%,transparent);
+  --accent:var(--c-accent); --accent-deep:var(--c-accent-deep);
+  --accent2:var(--c-accent2); --accent3:var(--c-accent3); --accent4:var(--c-accent4); --accent5:var(--c-accent5);
+  --up:#2f8a5e; --dn:#c4524a;
+  color-scheme:light;
+}
+
+/* ---- 3. Dark mode (deep dark surfaces, high-contrast ink) ---- */
+html[data-mode="dark"]{
+  --bg:#0b0f14;
+  --card:#121821;
+  --bg2:#19212c;
+  --ink:#eef2f6;
+  --on-ink:#0b0f14;
+  --muted:#8f9aa8;
+  --panel:#161e29;
+  --on-panel:#eef2f6;
+  --line:rgba(255,255,255,.11);
+  --accent:color-mix(in srgb,var(--c-accent-deep) 24%,#121821);
+  --accent2:color-mix(in srgb,var(--c-accent2) 20%,#121821);
+  --accent3:color-mix(in srgb,var(--c-accent3) 20%,#121821);
+  --accent4:color-mix(in srgb,var(--c-accent4) 20%,#121821);
+  --accent5:color-mix(in srgb,var(--c-accent5) 20%,#121821);
+  --accent-deep:color-mix(in srgb,var(--c-accent-deep) 80%,#fff);
+  --up:#5fd399;
+  --dn:#f07c73;
+  color-scheme:dark;
+}

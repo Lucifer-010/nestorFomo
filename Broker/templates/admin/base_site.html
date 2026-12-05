@@ -1,0 +1,147 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | fomo Admin Console{% endblock %}
+{% block extrastyle %}{{ block.super }}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="{% url 'favicon' %}" type="image/svg+xml">
+<style>
+  :root {
+    --primary: #4F6BFF;
+    --secondary: #0E0C1A;
+    --accent: #6D85FF;
+    --primary-fg: #FFFFFF;
+    --body-fg: #F1F5F9;
+    --body-bg: #06040F;
+    --body-quiet-color: #94A3B8;
+    --body-loud-color: #FFFFFF;
+    --header-color: #FFFFFF;
+    --header-branding-color: #FFFFFF;
+    --header-bg: #0B0916;
+    --header-link-color: #E2E8F0;
+    --breadcrumbs-fg: #94A3B8;
+    --breadcrumbs-link-fg: #6D85FF;
+    --breadcrumbs-bg: #0E0C1A;
+    --link-fg: #6D85FF;
+    --link-hover-color: #93A5FF;
+    --link-selected-fg: #FFFFFF;
+    --hairline-color: rgba(255, 255, 255, 0.08);
+    --border-color: rgba(255, 255, 255, 0.1);
+    --darkened-bg: #0E0C1A;
+    --selected-bg: rgba(79, 107, 255, 0.16);
+    --selected-row: rgba(79, 107, 255, 0.14);
+    --button-fg: #FFFFFF;
+    --button-bg: #4F6BFF;
+    --button-hover-bg: #5E78FF;
+    --default-button-bg: #4F6BFF;
+    --default-button-hover-bg: #5E78FF;
+    --close-button-bg: #334155;
+    --delete-button-bg: #FF4D2E;
+    --delete-button-hover-bg: #E11D48;
+  }
+
+  body, html {
+    background: #06040F !important;
+    color: #F1F5F9 !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  }
+
+  #header {
+    background: linear-gradient(90deg, #090714 0%, #110E24 100%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    padding: 12px 24px !important;
+  }
+
+  .module, .inline-group, #changelist-filter, .submit-row, fieldset.module {
+    background: #0E0C1A !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 14px !important;
+    overflow: hidden;
+    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.65);
+  }
+
+  .module h2, .module caption, .inline-group h2 {
+    background: #161426 !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.02em;
+    padding: 10px 16px !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  #changelist table thead th {
+    background: #141224 !important;
+    color: #94A3B8 !important;
+    text-transform: uppercase;
+    font-size: 11px !important;
+    letter-spacing: 0.05em;
+    padding: 10px 12px !important;
+  }
+
+  #changelist table tbody tr {
+    background: #0E0C1A !important;
+    transition: background 120ms ease;
+  }
+
+  #changelist table tbody tr:hover {
+    background: #161426 !important;
+  }
+
+  input[type=text], input[type=password], input[type=email], input[type=url],
+  input[type=number], textarea, select, .vTextField {
+    background: #141224 !important;
+    color: #FFFFFF !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 10px !important;
+    padding: 8px 12px !important;
+  }
+
+  input:focus, textarea:focus, select:focus {
+    border-color: #4F6BFF !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px rgba(79, 107, 255, 0.2);
+  }
+
+  .button, input[type=submit], input[type=button], .submit-row input, a.button {
+    background: #4F6BFF !important;
+    color: #FFFFFF !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    padding: 9px 16px !important;
+    border: none !important;
+    cursor: pointer;
+    transition: transform 120ms ease, background 150ms ease;
+  }
+
+  .button:hover, input[type=submit]:hover {
+    background: #5E78FF !important;
+  }
+
+  .fomo-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .fomo-pill-green { background: rgba(0, 210, 106, 0.16); color: #00D26A; border: 1px solid rgba(0, 210, 106, 0.35); }
+  .fomo-pill-amber { background: rgba(251, 191, 36, 0.16); color: #FBBF24; border: 1px solid rgba(251, 191, 36, 0.35); }
+  .fomo-pill-red { background: rgba(255, 77, 46, 0.16); color: #FF4D2E; border: 1px solid rgba(255, 77, 46, 0.35); }
+  .fomo-pill-blue { background: rgba(79, 107, 255, 0.2); color: #8CA0FF; border: 1px solid rgba(79, 107, 255, 0.4); }
+</style>
+{% endblock %}
+
+{% block branding %}
+<h1 id="site-name" style="margin:0;display:flex;align-items:center;gap:10px;">
+  <a href="{% url 'admin:index' %}" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;font-weight:800;font-size:20px;letter-spacing:-0.02em;">
+    <span>fomo</span>
+    <span class="fomo-pill fomo-pill-blue">ADMIN CONSOLE</span>
+  </a>
+</h1>
+{% endblock %}
+
+{% block nav-global %}
+<a href="{% url 'admin_live_chat' %}" style="margin-left:16px;padding:7px 14px;border-radius:10px;background:#4F6BFF;color:#fff;font-weight:700;font-size:12px;text-decoration:none;">Live Chat Console</a>
+{% endblock %}

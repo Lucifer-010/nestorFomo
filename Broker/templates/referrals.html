@@ -1,0 +1,56 @@
+{% extends "dash_base.html" %}
+{% block title %}Referrals{% endblock %}
+{% block heading %}Referrals{% endblock %}
+{% block sub %}Invite a friend — you get +$10 and they get +$10.{% endblock %}
+{% block layout %}two{% endblock %}
+{% block content %}
+<div class="hero-card" data-in>
+  <span class="label">Your referral code</span>
+  <div class="kpi">{% if profile %}{{ profile.referral_code }}{% else %}DEMO10{% endif %}</div>
+  <p style="font-size:.9rem;margin-top:.5rem;opacity:.8">Share your invite link. As soon as your friend signs up, +$10.00 is credited to both of you.</p>
+  <div style="display:flex;gap:.6rem;margin-top:1.2rem;flex-wrap:wrap">
+    <input id="ref-link" readonly value="{{ referral_link }}" style="flex:1;min-width:200px;padding:.75rem 1rem;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:inherit;font-size:.9rem">
+    <button type="button" class="btn" id="copy-ref" style="background:var(--accent-deep);color:#fff;padding:.75rem 1.2rem">Copy link</button>
+  </div>
+</div>
+
+<div class="kpis" style="grid-column:1/-1" data-in>
+  <div class="card"><span class="label">Friends invited</span><div class="kpi">{{ rewards|length }}</div><p class="muted">Completed signups</p></div>
+  <div class="card"><span class="label">Your bonus / friend</span><div class="kpi up">+$10.00</div><p class="muted">Credited automatically</p></div>
+  <div class="card"><span class="label">Friend receives</span><div class="kpi up">+$10.00</div><p class="muted">Welcome bonus</p></div>
+  <div class="card"><span class="label">Total earned</span><div class="kpi">${{ total_earned|floatformat:2 }}</div><p class="muted">Referral rewards</p></div>
+</div>
+
+<div class="card" data-in>
+  <div class="card__head"><h3>Referral rewards</h3></div>
+  <div class="list">
+    {% for r in rewards %}
+    <div class="li">
+      <div><b>{{ r.referee.user.first_name|default:r.referee.referral_code }}</b><small>{{ r.created_at|date:"d M Y" }}</small></div>
+      <div class="li__r"><b class="up">+${{ r.referrer_bonus }}</b><small class="up">Credited</small></div>
+    </div>
+    {% empty %}
+    <div class="li"><div><b>No referrals yet</b><small>Share your link above to earn +$10 per friend.</small></div></div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card" data-in>
+  <h3>How it works</h3>
+  <div class="steps" style="margin-top:1rem">
+    <div class="step-row"><span class="n">1</span><div><b>Share your link</b><p class="muted" style="font-size:.86rem">Send your unique invite link or code to a friend.</p></div></div>
+    <div class="step-row"><span class="n">2</span><div><b>Friend signs up</b><p class="muted" style="font-size:.86rem">They create an account with your referral code.</p></div></div>
+    <div class="step-row"><span class="n">3</span><div><b>Both get +$10</b><p class="muted" style="font-size:.86rem">Celery credits +$10.00 to both accounts automatically.</p></div></div>
+  </div>
+</div>
+
+<script>
+document.getElementById('copy-ref')?.addEventListener('click', function () {
+  var inp = document.getElementById('ref-link'), btn = this;
+  navigator.clipboard?.writeText(inp.value);
+  btn.textContent = 'Copied ✓';
+  window.showToast?.('Referral link copied to clipboard', 'success');
+  setTimeout(function () { btn.textContent = 'Copy link'; }, 1600);
+});
+</script>
+{% endblock %}

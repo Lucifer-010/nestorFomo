@@ -1,0 +1,28 @@
+<header class="nav" data-nav>
+  <a href="{% url 'home' %}" class="logo" translate="no" data-magnetic>{% include "comps/logo.html" %}</a>
+  <nav class="nav__links" aria-label="Primary">
+    <a href="{% url 'markets' %}" class="{% if slug == 'markets' %}is-active{% endif %}">Markets</a>
+    <a href="{% url 'accounts' %}" class="{% if slug == 'accounts' %}is-active{% endif %}">Accounts</a>
+    <a href="{% url 'platforms' %}" class="{% if slug == 'platforms' %}is-active{% endif %}">Platforms</a>
+    <a href="{% url 'infrastructure' %}" class="{% if slug == 'infrastructure' %}is-active{% endif %}">Infrastructure</a>
+    <a href="{% url 'education' %}" class="{% if slug == 'education' %}is-active{% endif %}">Learn</a>
+    <a href="{% url 'about' %}" class="{% if slug == 'about' %}is-active{% endif %}">About</a>
+  </nav>
+  <div class="nav__cta">
+    {% include "comps/translator.html" %}
+    <a href="{% url 'login' %}" class="btn btn--ghost">Sign in</a>
+    <a href="{% url 'signup' %}" class="btn btn--dark" data-magnetic>Open account</a>
+    <button class="burger" aria-label="Menu" data-burger><span></span><span></span></button>
+  </div>
+</header>
+<div class="menu" data-menu>
+  <a href="{% url 'markets' %}">Markets</a>
+  <a href="{% url 'accounts' %}">Accounts</a>
+  <a href="{% url 'pricing' %}">Pricing</a>
+  <a href="{% url 'platforms' %}">Platforms</a>
+  <a href="{% url 'infrastructure' %}">Infrastructure</a>
+  <a href="{% url 'security' %}">Security</a>
+  <a href="{% url 'education' %}">Learn</a>
+  <a href="{% url 'about' %}">About</a>
+  <a href="{% url 'contact' %}">Contact</a>
+</div>

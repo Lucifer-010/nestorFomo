@@ -1,0 +1,70 @@
+{% extends "dash_base.html" %}
+{% block title %}History{% endblock %}
+{% block heading %}History{% endblock %}
+{% block sub %}All deposits, withdrawals, copy trades and mining payouts.{% endblock %}
+{% block layout %}{% endblock %}
+{% block content %}
+<div class="chips" data-in data-tx-filter>
+  <button type="button" class="chip is-on" data-kind="all">All</button>
+  <button type="button" class="chip" data-kind="deposit">Deposits</button>
+  <button type="button" class="chip" data-kind="withdrawal">Withdrawals</button>
+  <button type="button" class="chip" data-kind="trade">Trades, Bots &amp; Copy</button>
+  <button type="button" class="chip" data-kind="bonus">Mining &amp; Referrals</button>
+</div>
+
+<div class="card" data-in>
+  <div class="list" id="tx-list">
+    {% for req in pending_deposits %}
+    <div class="li" data-tx-row="deposit">
+      <div class="li__l">
+        <span class="li__ico tint-sage">↓</span>
+        <div>
+          <b>Deposit · {{ req.method.name }}{% if req.reference %} ({{ req.reference }}){% endif %}</b>
+          <small>{{ req.created_at|date:"d M Y, H:i" }}</small>
+        </div>
+      </div>
+      <div class="li__r">
+        <b class="up">+${{ req.amount|floatformat:2 }}</b>
+        <small>Pending approval</small>
+      </div>
+    </div>
+    {% endfor %}
+
+    {% for tx in txs %}
+    <div class="li" data-tx-row="{% if tx.kind == 'deposit' %}deposit{% elif tx.kind == 'withdrawal' %}withdrawal{% elif tx.kind == 'mining_payout' or tx.kind == 'referral_bonus' %}bonus{% else %}trade{% endif %}">
+      <div class="li__l">
+        <span class="li__ico {% if tx.amount >= 0 %}tint-sage{% else %}tint-blush{% endif %}">{% if tx.kind == 'deposit' %}↓{% elif tx.kind == 'withdrawal' %}↑{% else %}⇄{% endif %}</span>
+        <div>
+          <b>{{ tx.note|default:tx.get_kind_display }}</b>
+          <small>{{ tx.created_at|date:"d M Y, H:i" }} · {{ tx.get_kind_display }}</small>
+        </div>
+      </div>
+      <div class="li__r">
+        <b class="{% if tx.amount >= 0 %}up{% else %}dn{% endif %}">{% if tx.amount >= 0 %}+{% endif %}${{ tx.amount|floatformat:2 }}</b>
+        <small class="up">Completed</small>
+      </div>
+    </div>
+    {% empty %}
+      {% if not pending_deposits %}
+      <div class="li"><div><b>No transactions yet</b><small>Deposits, withdrawals, trades, and mining payouts will appear here.</small></div></div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+(() => {
+  const bar = document.querySelector('[data-tx-filter]');
+  if (!bar) return;
+  bar.addEventListener('click', e => {
+    const btn = e.target.closest('[data-kind]');
+    if (!btn) return;
+    const k = btn.dataset.kind;
+    bar.querySelectorAll('button').forEach(b => b.classList.toggle('is-on', b === btn));
+    document.querySelectorAll('[data-tx-row]').forEach(r => {
+      r.style.display = (k === 'all' || r.dataset.txRow === k) ? '' : 'none';
+    });
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% load i18n %}
+
+{% if app_list %}
+  {% for app in app_list %}
+    <div class="app-{{ app.app_label }} module{% if app.app_url in request.path|urlencode %} current-app{% endif %}" style="margin-bottom: 22px;">
+      <table>
+        <caption>
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            {% if app.app_url %}
+              <a href="{{ app.app_url }}" class="section" title="{% blocktranslate with name=app.name %}Models in the {{ name }} category{% endblocktranslate %}">{{ app.name }}</a>
+            {% else %}
+              <span class="section" style="font-size:14px;font-weight:800;letter-spacing:0.02em;color:#FFFFFF;">{{ app.name }}</span>
+            {% endif %}
+            {% if app.description %}
+              <span style="font-size:12px;font-weight:400;color:#94A3B8;text-transform:none;letter-spacing:0;line-height:1.4;">
+                {{ app.description }}
+              </span>
+            {% endif %}
+          </div>
+        </caption>
+        {% for model in app.models %}
+          {% with model_name=model.object_name|lower %}
+            <tr class="model-{{ model_name }}{% if model.admin_url in request.path|urlencode %} current-model{% endif %}">
+              <th scope="row" style="padding:11px 16px;">
+                <div style="display:flex;flex-direction:column;gap:2px;">
+                  {% if model.admin_url %}
+                    <a href="{{ model.admin_url }}" style="font-weight:700;font-size:13px;"{% if model.admin_url in request.path|urlencode %} aria-current="page"{% endif %}>{{ model.name }}</a>
+                  {% else %}
+                    <span style="font-weight:700;font-size:13px;">{{ model.name }}</span>
+                  {% endif %}
+                  {% if model.description %}
+                    <span style="font-size:11.5px;font-weight:400;color:#8A899E;line-height:1.35;">
+                      {{ model.description }}
+                    </span>
+                  {% endif %}
+                </div>
+              </th>
+
+              {% if model.add_url %}
+                <td style="vertical-align:middle;"><a href="{{ model.add_url }}" class="addlink">{% translate 'Add' %}</a></td>
+              {% else %}
+                <td></td>
+              {% endif %}
+
+              {% if model.admin_url and show_changelinks %}
+                {% if model.view_only %}
+                  <td style="vertical-align:middle;"><a href="{{ model.admin_url }}" class="viewlink">{% translate 'View' %}</a></td>
+                {% else %}
+                  <td style="vertical-align:middle;"><a href="{{ model.admin_url }}" class="changelink">{% translate 'Change' %}</a></td>
+                {% endif %}
+              {% elif show_changelinks %}
+                <td></td>
+              {% endif %}
+            </tr>
+          {% endwith %}
+        {% endfor %}
+      </table>
+    </div>
+  {% endfor %}
+{% else %}
+  <p>{% translate 'You don’t have permission to view or edit anything.' %}</p>
+{% endif %}

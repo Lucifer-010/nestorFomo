@@ -1,0 +1,382 @@
+{% extends "dash_base.html" %}
+{% load static %}
+{% block title %}Trade room{% endblock %}
+{% block heading %}Trade room{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'styles/traderoom.css' %}">{% endblock %}
+{% block content %}
+<div class="tr" data-user="{{ request.user.id|default:'0' }}" data-balance="{% if profile is not None %}{{ profile.balance|floatformat:2 }}{% else %}0.00{% endif %}" data-live="1">
+
+  <!-- 1. Top Account Telemetry Bar -->
+  <div class="tr-topbar" role="region" aria-label="Account telemetry">
+    <div class="tr-kpi">
+      <span>Balance</span>
+      <b data-a="balance">${% if profile is not None %}{{ profile.balance|floatformat:2 }}{% else %}0.00{% endif %}</b>
+    </div>
+    <div class="tr-kpi">
+      <span>Equity</span>
+      <b data-a="equity">$0.00</b>
+    </div>
+    <div class="tr-kpi">
+      <span>Open P/L</span>
+      <b data-a="pnl">$0.00</b>
+    </div>
+    <div class="tr-kpi tr-kpi--hide-sm">
+      <span>Used Margin</span>
+      <b data-a="margin">$0.00</b>
+    </div>
+    <div class="tr-kpi">
+      <span>Free Margin</span>
+      <b data-a="free">$0.00</b>
+    </div>
+    <div class="tr-kpi tr-kpi--hide-sm">
+      <span>Margin Level</span>
+      <b data-a="level">—</b>
+    </div>
+  </div>
+
+  <!-- 2. Mobile Quick Pair Strip (visible < 1024px) -->
+  <nav class="tr-pairstrip" data-mstrip aria-label="Quick instrument switcher"></nav>
+
+  <!-- 3. Main Terminal Workspace -->
+  <div class="tr-grid">
+
+    <!-- Left Rail (Desktop): Watchlist + Order Book -->
+    <aside class="tr-left" data-panel="markets">
+      <div class="tr-card tr-wl-card">
+        <div class="tr-card__head">
+          <b>Markets</b>
+          <span class="muted">Live Bid / 24h</span>
+        </div>
+        <div class="tr-wl-controls">
+          <input type="search" class="tr-search" placeholder="Search symbol (e.g. BTC, AAPL, Gold)..." data-wl-q aria-label="Filter markets">
+          <div class="tr-cats" data-wl-cats>
+            <button type="button" class="is-on" data-cat="all">All</button>
+            <button type="button" data-cat="fx">FX</button>
+            <button type="button" data-cat="crypto">Crypto</button>
+            <button type="button" data-cat="stocks">Stocks</button>
+            <button type="button" data-cat="metals">Metals</button>
+            <button type="button" data-cat="idx">Indices</button>
+          </div>
+        </div>
+        <div class="tr-wl-list" data-wl></div>
+      </div>
+
+      <div class="tr-card tr-ob-card">
+        <div class="tr-card__head">
+          <b>Order Book</b>
+          <span class="muted" data-ob-sym>EUR/USD · Tap price</span>
+        </div>
+        <div class="tr-ob-cols"><span>Price</span><span>Lots</span><span>Total</span></div>
+        <div class="tr-ob-rows" data-ob-asks></div>
+        <div class="tr-ob-spread">
+          <b data-ob-mid>1.08420</b>
+          <small data-ob-spr>Spread 0.2p</small>
+        </div>
+        <div class="tr-ob-rows" data-ob-bids></div>
+      </div>
+    </aside>
+
+    <!-- Center Stage: Interactive Chart + Blotter -->
+    <div class="tr-center">
+      <div class="tr-card tr-chart-card">
+        <!-- Instrument Header -->
+        <div class="tr-inst-bar">
+          <div class="tr-inst-main">
+            <span data-sym-ico><img class="mkt-ico" src="{% static 'images/markets/fx-eur-usd.svg' %}" alt="EUR/USD"></span>
+            <div>
+              <div class="tr-inst-title">
+                <h2 data-sym-name>EUR/USD</h2>
+                <span data-q-chg class="up">+0.00%</span>
+              </div>
+              <small data-sym-desc>Euro vs US Dollar</small>
+            </div>
+          </div>
+
+          <div class="tr-inst-price">
+            <b data-q-px>1.08420</b>
+            <div class="tr-inst-hl">
+              <span>24h H <strong data-q-hi>—</strong></span>
+              <span>24h L <strong data-q-lo>—</strong></span>
+              <span>Spread <strong data-q-spr>0.2p</strong></span>
+            </div>
+          </div>
+          <a href="#trade-now-box" class="tr-jump-btn">Trade Now ↓</a>
+        </div>
+
+        <!-- Unified Chart Toolbar + OHLC & EMA Readout -->
+        <div class="tr-toolbar">
+          <div class="tr-chart-tools">
+            <div class="tr-ctype" data-ctype>
+              <button type="button" class="is-on" data-ct="candles">Candles</button>
+              <button type="button" data-ct="area">Area</button>
+            </div>
+            <div class="tr-tf" data-tf>
+              <button type="button" data-int="1">1m</button>
+              <button type="button" class="is-on" data-int="5">5m</button>
+              <button type="button" data-int="15">15m</button>
+              <button type="button" data-int="60">1H</button>
+              <button type="button" data-int="240">4H</button>
+              <button type="button" data-int="D">1D</button>
+            </div>
+          </div>
+          <div class="tr-ohlc" data-ohlc>
+            <span>O <b data-o-o>—</b></span>
+            <span>H <b data-o-h>—</b></span>
+            <span>L <b data-o-l>—</b></span>
+            <span>C <b data-o-c>—</b></span>
+            <span class="tr-ema-tag tr-ema20">EMA20 <b data-o-ema>—</b></span>
+          </div>
+        </div>
+
+        <!-- High-DPI Live Canvas Chart -->
+        <div class="tr-canvas-wrap" id="tv-chart">
+          <canvas data-chart-canvas></canvas>
+        </div>
+      </div>
+
+      <!-- Positions / Pending / History / Tape Blotter -->
+      <div class="tr-card tr-blotter-card">
+        <div class="tr-blotter-head">
+          <div class="tr-btabs" data-ptabs>
+            <button type="button" class="is-on" data-p="open">Positions (<span data-c-open>0</span>)</button>
+            <button type="button" data-p="pending">Pending (<span data-c-pend>0</span>)</button>
+            <button type="button" data-p="hist">History (<span data-c-hist>0</span>)</button>
+            <button type="button" data-p="tape">Live Tape</button>
+            <button type="button" class="tr-tab-mob" data-p="obmob">Order Book</button>
+            <button type="button" class="tr-tab-mob" data-p="wlmob">Markets</button>
+          </div>
+          <div class="tr-blotter-acts">
+            <button type="button" class="tr-btn-sm tr-btn-danger" data-close-all hidden>Close All</button>
+            <button type="button" class="tr-btn-sm" data-reset-demo title="Reset session trades">Reset</button>
+          </div>
+        </div>
+
+        <div class="tr-table-wrap" data-pane="open">
+          <table class="tr-tbl">
+            <thead><tr><th>Symbol</th><th>Side</th><th>Lots</th><th>Entry</th><th>Current</th><th>SL / TP</th><th>P/L</th><th>Action</th></tr></thead>
+            <tbody data-b-open></tbody>
+          </table>
+        </div>
+
+        <div class="tr-table-wrap" data-pane="pending" hidden>
+          <table class="tr-tbl">
+            <thead><tr><th>Symbol</th><th>Type</th><th>Side</th><th>Lots</th><th>Target</th><th>Current</th><th>Action</th></tr></thead>
+            <tbody data-b-pend></tbody>
+          </table>
+        </div>
+
+        <div class="tr-table-wrap" data-pane="hist" hidden>
+          <table class="tr-tbl">
+            <thead><tr><th>Symbol</th><th>Side</th><th>Lots</th><th>Entry</th><th>Exit</th><th>Realized P/L</th><th>Time</th></tr></thead>
+            <tbody data-b-hist></tbody>
+          </table>
+        </div>
+
+        <div class="tr-table-wrap" data-pane="tape" hidden>
+          <div class="tr-ob-cols"><span>Execution Price</span><span>Volume (Lots)</span><span>Time</span></div>
+          <div class="tr-tape" data-tape></div>
+        </div>
+
+        <!-- Mobile-only inline views for Order Book & Markets -->
+        <div class="tr-table-wrap" data-pane="obmob" hidden>
+          <div class="tr-ob-cols"><span>Price (Tap to fill)</span><span>Lots</span><span>Total</span></div>
+          <div class="tr-ob-rows" data-ob-asks-mob></div>
+          <div class="tr-ob-spread"><b data-ob-mid-mob>1.08420</b><small>Mid Price</small></div>
+          <div class="tr-ob-rows" data-ob-bids-mob></div>
+        </div>
+
+        <div class="tr-table-wrap" data-pane="wlmob" hidden>
+          <div class="tr-wl-list" data-wl-mob></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Rail: Order Execution Ticket -->
+    <aside class="tr-right" id="trade-now-box">
+      <div class="tr-card tr-ticket-card">
+        <div class="tr-ticket-head">
+          <div>
+            <b>Trade Now</b>
+            <small class="muted">1. Choose direction · 2. Pick amount · 3. Trade</small>
+          </div>
+        </div>
+
+        <form class="tr-ticket" method="post" action="{% url 'traderoom' %}" data-ticket>
+          {% csrf_token %}
+          <input type="hidden" name="symbol" data-f-sym value="EUR/USD">
+          <input type="hidden" name="side" data-f-side value="buy">
+
+          <!-- Step 1: Big BUY (Higher) / SELL (Lower) Buttons -->
+          <div class="tr-step-lbl"><span>Step 1</span> Choose Direction</div>
+          <div class="tr-side-grid">
+            <button type="button" class="tr-side-btn buy is-on" data-side="buy">
+              <span class="tr-side-lbl">▲ BUY (Higher)</span>
+              <b data-ask>1.08430</b>
+            </button>
+            <button type="button" class="tr-side-btn sell" data-side="sell">
+              <span class="tr-side-lbl">▼ SELL (Lower)</span>
+              <b data-bid>1.08410</b>
+            </button>
+          </div>
+
+          <!-- Step 2: Simple USD Amount Selector -->
+          <div class="tr-step-lbl"><span>Step 2</span> Trade Amount (USD)</div>
+          <div class="tr-usd-box">
+            <span class="tr-usd-prefix">$</span>
+            <input type="number" min="10" step="10" value="100" data-f-usd aria-label="Trade amount in USD">
+          </div>
+          <div class="tr-presets" data-usd-presets>
+            <button type="button" data-usd="50">$50</button>
+            <button type="button" class="is-on" data-usd="100">$100</button>
+            <button type="button" data-usd="250">$250</button>
+            <button type="button" data-usd="500">$500</button>
+            <button type="button" data-usd="1000">$1,000</button>
+          </div>
+
+          <!-- Step 3: Big Trade Now CTA -->
+          <button type="submit" class="tr-submit buy" data-go>TRADE NOW · BUY $100 EUR/USD</button>
+
+          <label class="tr-oneclick">
+            <input type="checkbox" data-oneclick>
+            <span>Instant 1-click trade when tapping Buy / Sell</span>
+          </label>
+
+          <!-- Collapsible Pro / Advanced Options -->
+          <details class="tr-adv">
+            <summary>Advanced Options (Lots, Limit, Stop Loss &amp; Take Profit)</summary>
+            <div class="tr-adv-body">
+              <div class="tr-otype-bar" data-otype>
+                <button type="button" class="is-on" data-t="market">Market</button>
+                <button type="button" data-t="limit">Limit</button>
+                <button type="button" data-t="stop">Stop</button>
+              </div>
+
+              <!-- Limit / Stop Target Price -->
+              <label class="tr-field" data-price-wrap hidden>
+                <span>Trigger Price</span>
+                <input data-f-price inputmode="decimal" placeholder="0.00000">
+              </label>
+
+              <!-- Volume & Leverage -->
+              <div class="tr-row-2">
+                <div class="tr-field">
+                  <span>Volume (Lots)</span>
+                  <div class="tr-stepper">
+                    <button type="button" data-step="-0.01" aria-label="Decrease volume">−</button>
+                    <input name="volume" data-f-vol value="0.18" inputmode="decimal" aria-label="Volume in lots">
+                    <button type="button" data-step="0.01" aria-label="Increase volume">+</button>
+                  </div>
+                </div>
+                <label class="tr-field">
+                  <span>Leverage</span>
+                  <select data-f-lev class="tr-select">
+                    <option value="10">1:10</option>
+                    <option value="20">1:20</option>
+                    <option value="50">1:50</option>
+                    <option value="100">1:100</option>
+                    <option value="200" selected>1:200</option>
+                  </select>
+                </label>
+              </div>
+
+              <!-- Quick Lot Presets -->
+              <div class="tr-presets">
+                <button type="button" data-lot="0.01">0.01</button>
+                <button type="button" data-lot="0.05">0.05</button>
+                <button type="button" data-lot="0.10">0.10</button>
+                <button type="button" data-lot="0.50">0.50</button>
+                <button type="button" data-lot="1.00">1.00</button>
+              </div>
+
+              <!-- Stop Loss & Take Profit -->
+              <div class="tr-row-2">
+                <label class="tr-field">
+                  <span>Stop Loss</span>
+                  <input name="stop_loss" data-f-sl inputmode="decimal" placeholder="Optional">
+                </label>
+                <label class="tr-field">
+                  <span>Take Profit</span>
+                  <input name="take_profit" data-f-tp inputmode="decimal" placeholder="Optional">
+                </label>
+              </div>
+
+              <div class="tr-presets">
+                <button type="button" data-slp="25">SL −25p</button>
+                <button type="button" data-slp="50">SL −50p</button>
+                <button type="button" data-tpp="50">TP +50p</button>
+                <button type="button" data-tpp="100">TP +100p</button>
+                <button type="button" data-sltp-clr>Clear</button>
+              </div>
+
+              <!-- Order Telemetry Summary -->
+              <div class="tr-summary">
+                <div><span>Required Margin</span><b data-i-margin>$0.00</b></div>
+                <div><span>Free Margin After</span><b data-i-free>$0.00</b></div>
+                <div><span>Pip Value</span><b data-i-pip>$0.00</b></div>
+                <div><span>Risk / Reward</span><b data-i-rr>—</b></div>
+              </div>
+            </div>
+          </details>
+        </form>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- 4. Automated Trading Bots & Live Worker Activity -->
+  <div class="tr-bots-grid">
+    <div class="tr-card">
+      <div class="tr-card__head">
+        <b>Your active trading bots</b>
+        <a href="{% url 'plans' %}" class="muted" style="text-decoration:underline">Upgrade plan →</a>
+      </div>
+      <div style="padding:0 .85rem">
+        <div class="list">
+          {% for s in trading_subs %}
+          <div class="li">
+            <div class="li__l">
+              <span class="li__ico tint-sage"><svg class="i"><use href="#i-rocket"/></svg></span>
+              <div>
+                <b>{{ s.plan.name }} ({{ s.plan.tier }})</b>
+                <small>Allocated ${{ s.amount_invested }} · Day {{ s.days_paid }}/{{ s.plan.duration_days }} · {% if s.bot_active %}Bot running{% else %}Queued{% endif %}</small>
+              </div>
+            </div>
+            <div class="li__r"><b class="up">+${{ s.daily_payout }}/day</b><small>Earned ${{ s.total_earned }}</small></div>
+          </div>
+          {% empty %}
+          <div class="li">
+            <div><b>No active trading bots yet</b><small>Select a Trading Plan tier to launch an automated bot.</small></div>
+            <div class="li__r"><a href="{% url 'plans' %}" class="chip is-on">View plans</a></div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="tr-card">
+      <div class="tr-card__head">
+        <b>Recent bot activity</b>
+        <span class="muted">Celery worker feed</span>
+      </div>
+      <div style="padding:0 .85rem">
+        <div class="list">
+          {% for t in bot_trades %}
+          <div class="li">
+            <div>
+              <b>{{ t.side|upper }} {{ t.symbol }} · {{ t.subscription.plan.name }}</b>
+              <small>{{ t.note }} · {{ t.executed_at|date:"d M, H:i" }}</small>
+            </div>
+            <div class="li__r">
+              {% if t.profit_usd > 0 %}<b class="up">+${{ t.profit_usd|floatformat:2 }}</b>{% else %}<small class="up">Running</small>{% endif %}
+            </div>
+          </div>
+          {% empty %}
+          <div class="li"><div><b>No bot executions yet</b><small>Bot trade entries appear automatically when a trading plan is active.</small></div></div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'scripts/traderoom.js' %}"></script>{% endblock %}

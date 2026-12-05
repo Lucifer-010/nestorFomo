@@ -1,0 +1,156 @@
+{% extends "dash_base.html" %}
+{% load static %}
+{% block title %}Overview{% endblock %}
+{% block heading %}Overview{% endblock %}
+{% block sub %}Welcome back{% if profile %}, {{ profile.user.first_name|default:profile.user.email }}{% else %}, Amara{% endif %}.{% endblock %}
+{% block layout %}two{% endblock %}
+{% block content %}
+<div class="hero-card" data-in>
+  <span class="label">Available balance</span><div class="kpi">${% if profile is not None %}{{ profile.balance|floatformat:2 }}{% else %}0.00{% endif %}</div>
+  <p class="up" style="font-size:.9rem;margin-top:.3rem">Live trading, copy trading &amp; cloud mining account</p>
+  <div class="actions"><a href="{% url 'deposit' %}" class="btn">Deposit</a><a href="{% url 'withdraw' %}" class="btn">Withdraw</a><a href="{% url 'traderoom' %}" class="btn">Trade</a></div>
+</div>
+<div class="kpis" style="grid-column:1/-1" data-in>
+  <div class="card"><span class="label">Available Cash</span><div class="kpi">${% if profile is not None %}{{ profile.balance|floatformat:2 }}{% else %}0.00{% endif %}</div><p class="muted">Ready to trade</p></div>
+  <div class="card"><span class="label">Trading Bots</span><div class="kpi">{{ trading_subs|length }}</div><p class="muted">Upgrade plans</p></div>
+  <div class="card"><span class="label">Active Copies</span><div class="kpi">{{ active_copies|length }}</div><p class="muted">Mirrored bots</p></div>
+  <div class="card"><span class="label">Mining Rigs</span><div class="kpi">{{ mining_subs|length }}</div><p class="muted">Daily payouts</p></div>
+</div>
+<div class="card chartbox" data-in>
+  <div class="card__head">
+    <div><h3>Equity curve</h3><small class="muted" id="eq-hover">Last 7 days · +3.2%</small></div>
+    <div class="chips" style="margin:0" data-eq-tf>
+      <button type="button" class="chip is-on" data-range="1W">1W</button>
+      <button type="button" class="chip" data-range="1M">1M</button>
+      <button type="button" class="chip" data-range="1Y">1Y</button>
+    </div>
+  </div>
+  <div style="position:relative;width:100%;height:220px;margin-top:.8rem">
+    <canvas id="eq-canvas" style="width:100%;height:100%;display:block"></canvas>
+  </div>
+</div>
+<div class="card" data-in><div class="card__head"><h3>Active Bots, Copy &amp; Mining</h3><a href="{% url 'plans' %}">Plans</a></div><div class="list">
+  {% for t in trading_subs %}
+  <div class="li"><div class="li__l"><span class="li__ico tint-sage"><svg class="i"><use href="#i-rocket"/></svg></span><div><b>{{ t.plan.name }} ({{ t.plan.tier }})</b><small>Day {{ t.days_paid }}/{{ t.plan.duration_days }}</small></div></div><div class="li__r"><b class="up">+${{ t.daily_payout|floatformat:2 }}/d</b><small>Earned ${{ t.total_earned|floatformat:2 }}</small></div></div>
+  {% endfor %}
+  {% for s in active_copies %}
+  <div class="li"><div class="li__l"><img src="{{ s.trader.avatar_url }}" alt="{{ s.trader.name }}" width="38" height="38" style="border-radius:8px;object-fit:cover"><div><b>{{ s.trader.name }} · Copy</b><small>Allocated ${{ s.allocated_amount|floatformat:2 }}</small></div></div><div class="li__r"><b class="{% if s.total_pnl >= 0 %}up{% else %}dn{% endif %}">{% if s.total_pnl >= 0 %}+{% endif %}${{ s.total_pnl|floatformat:2 }}</b><small>Live P/L</small></div></div>
+  {% endfor %}
+  {% for m in mining_subs %}
+  <div class="li"><div class="li__l"><span class="li__ico tint-sky"><svg class="i"><use href="#i-cpu"/></svg></span><div><b>{{ m.plan.name }}</b><small>Day {{ m.days_paid }}/{{ m.plan.duration_days }}</small></div></div><div class="li__r"><b class="up">+${{ m.daily_payout|floatformat:2 }}/d</b><small>Earned ${{ m.total_earned|floatformat:2 }}</small></div></div>
+  {% endfor %}
+  {% if not trading_subs and not active_copies and not mining_subs %}
+  <div class="li"><div><b>No active positions yet</b><small>Open the Trade Room, upgrade to a trading plan, or start a mining rig.</small></div><div class="li__r"><a href="{% url 'traderoom' %}" class="chip">Trade now</a></div></div>
+  {% endif %}
+</div></div>
+<div class="card" data-in><div class="card__head"><h3>Recent activity</h3><a href="{% url 'transactions' %}">View all</a></div><div class="list">
+  {% for req in pending_deposits %}
+  <div class="li"><div><b>Deposit · {{ req.method.name }}</b><small>{{ req.created_at|date:"d M, H:i" }}</small></div><div class="li__r"><b class="up">+${{ req.amount|floatformat:2 }}</b><small>Pending</small></div></div>
+  {% endfor %}
+  {% for tx in recent_txs %}
+  <div class="li"><div><b>{{ tx.note|default:tx.get_kind_display }}</b><small>{{ tx.created_at|date:"d M, H:i" }}</small></div><div class="li__r"><b class="{% if tx.amount >= 0 %}up{% else %}dn{% endif %}">{% if tx.amount >= 0 %}+{% endif %}${{ tx.amount|floatformat:2 }}</b><small class="up">Done</small></div></div>
+  {% empty %}
+    {% if not pending_deposits %}
+    <div class="li"><div><b>No activity yet</b><small>Make a deposit to start trading.</small></div><div class="li__r"><a href="{% url 'deposit' %}" class="chip">Deposit</a></div></div>
+    {% endif %}
+  {% endfor %}
+</div></div>
+<div class="card tint-sage" data-in><span class="label">Referrals · +$10 each</span><h3 style="margin:.4rem 0">Invite a friend, earn $10</h3><p style="font-size:.9rem;margin-bottom:1rem">You get +$10 and your friend gets +$10 when they join with your link.</p><a href="{% url 'referrals' %}" class="btn btn--dark btn--block">View referral link</a></div>
+
+<script>
+(() => {
+  const cv = document.getElementById('eq-canvas');
+  const lbl = document.getElementById('eq-hover');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const DATA = {
+    '1W': { sub: 'Last 7 days · +3.2%', pts: [['Mon',24050],['Tue',24180],['Wed',24120],['Thu',24410],['Fri',24620],['Sat',24740],['Sun',24830]] },
+    '1M': { sub: 'Last 30 days · +13.4%', pts: [['W1',21900],['W1b',22450],['W2',22310],['W2b',23100],['W3',23850],['W4',24410],['Now',24830]] },
+    '1Y': { sub: 'Year to date · +65.5%', pts: [['Jan',15000],['Mar',16800],['May',18400],['Jul',19950],['Sep',22100],['Oct',23500],['Nov',24830]] },
+  };
+  let curKey = '1W', hoverIdx = -1;
+
+  const draw = () => {
+    const W = cv.clientWidth || 520, H = cv.clientHeight || 220, r = devicePixelRatio || 1;
+    cv.width = Math.round(W * r); cv.height = Math.round(H * r);
+    ctx.setTransform(r, 0, 0, r, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const pts = DATA[curKey].pts;
+    const vals = pts.map(p => p[1]);
+    const min = Math.min(...vals) * 0.992, max = Math.max(...vals) * 1.005, span = (max - min) || 1;
+    const padL = 10, padR = 10, padT = 16, padB = 26;
+    const xAt = i => padL + (i / (pts.length - 1)) * (W - padL - padR);
+    const yAt = v => padT + (1 - (v - min) / span) * (H - padT - padB);
+
+    ctx.strokeStyle = 'rgba(128,128,128,0.14)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 4; i++) {
+      const y = padT + (i / 3) * (H - padT - padB);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    }
+
+    const deep = css('--accent-deep') || '#3f8f6b';
+    ctx.beginPath();
+    pts.forEach((p, i) => {
+      const x = xAt(i), y = yAt(p[1]);
+      if (i === 0) ctx.moveTo(x, y);
+      else {
+        const px = xAt(i - 1), py = yAt(pts[i - 1][1]), cx = (px + x) / 2;
+        ctx.bezierCurveTo(cx, py, cx, y, x, y);
+      }
+    });
+    ctx.lineTo(xAt(pts.length - 1), H - padB);
+    ctx.lineTo(xAt(0), H - padB);
+    ctx.closePath();
+    ctx.fillStyle = deep; ctx.globalAlpha = 0.14; ctx.fill(); ctx.globalAlpha = 1;
+
+    ctx.beginPath();
+    pts.forEach((p, i) => {
+      const x = xAt(i), y = yAt(p[1]);
+      if (i === 0) ctx.moveTo(x, y);
+      else {
+        const px = xAt(i - 1), py = yAt(pts[i - 1][1]), cx = (px + x) / 2;
+        ctx.bezierCurveTo(cx, py, cx, y, x, y);
+      }
+    });
+    ctx.strokeStyle = deep; ctx.lineWidth = 2.4; ctx.stroke();
+
+    ctx.fillStyle = css('--muted') || '#6b7a89';
+    ctx.font = '11px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    pts.forEach((p, i) => {
+      const x = xAt(i), y = yAt(p[1]);
+      ctx.fillText(p[0], x, H - 6);
+      if (i === hoverIdx || i === pts.length - 1) {
+        ctx.beginPath(); ctx.arc(x, y, i === hoverIdx ? 5 : 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = deep; ctx.fill();
+        ctx.fillStyle = css('--muted') || '#6b7a89';
+      }
+    });
+  };
+
+  cv.addEventListener('mousemove', e => {
+    const rect = cv.getBoundingClientRect(), pts = DATA[curKey].pts;
+    const idx = Math.max(0, Math.min(pts.length - 1, Math.round(((e.clientX - rect.left) / rect.width) * (pts.length - 1))));
+    hoverIdx = idx;
+    if (lbl) lbl.textContent = pts[idx][0] + ' · $' + pts[idx][1].toLocaleString();
+    draw();
+  });
+  cv.addEventListener('mouseleave', () => {
+    hoverIdx = -1;
+    if (lbl) lbl.textContent = DATA[curKey].sub;
+    draw();
+  });
+  document.querySelector('[data-eq-tf]')?.addEventListener('click', e => {
+    const b = e.target.closest('[data-range]'); if (!b) return;
+    curKey = b.dataset.range; hoverIdx = -1;
+    if (lbl) lbl.textContent = DATA[curKey].sub;
+    draw();
+  });
+  if (window.ResizeObserver) new ResizeObserver(draw).observe(cv);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode', 'data-theme'] });
+  draw();
+})();
+</script>
+{% endblock %}

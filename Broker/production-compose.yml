@@ -1,0 +1,204 @@
+# Dokploy Production Docker Compose for Fomo Asset Platform
+# Self-hosted PaaS deployment with Traefik reverse proxy managed by Dokploy
+# Backend:  https://api.fomoasset.com
+# Frontend: https://fomoasset.com (and https://www.fomoasset.com)
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fomoasset_db}
+      POSTGRES_USER: ${POSTGRES_USER:-fomoasset_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fomoasset_change_me}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fomoasset_user} -d ${POSTGRES_DB:-fomoasset_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal
+
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin_change_me}
+    volumes:
+      - minio_data:/data
+    expose:
+      - "9000"
+      - "9001"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: >-
+      sh -c "python manage.py migrate --noinput &&
+      python manage.py seed_broker &&
+      gunicorn core.wsgi:application --bind 0.0.0.0:8000 --workers 4 --timeout 120 --access-logfile - --error-logfile -"
+    expose:
+      - "8000"
+    volumes:
+      - media_data:/app/media
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DJANGO_DEBUG: "False"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-change-me-in-production-fomoasset-secret}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-api.fomoasset.com,fomoasset.com,www.fomoasset.com,localhost,127.0.0.1}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-https://fomoasset.com,https://www.fomoasset.com,https://api.fomoasset.com}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://fomoasset.com,https://www.fomoasset.com,https://api.fomoasset.com}
+      USE_HTTPS_PROXY: "True"
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-.fomoasset.com}
+      SERVE_REACT_AT_ROOT: "False"
+      DATABASE_URL: ${DATABASE_URL:-postgres://fomoasset_user:fomoasset_change_me@db:5432/fomoasset_db}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/1}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/2}
+      USE_MINIO: ${USE_MINIO:-True}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://minio:9000}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin_change_me}
+      MINIO_BUCKET: ${MINIO_BUCKET:-broker-media}
+      RESEND_API_KEY: ${RESEND_API_KEY:-re_UajKm7ZP_8831rfuaqWQ634GKghUZXZVf}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-service@fomoasset.com}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - internal
+      - dokploy-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=dokploy-network"
+      - "traefik.http.routers.fomoasset-api.rule=Host(`${API_DOMAIN:-api.fomoasset.com}`)"
+      - "traefik.http.routers.fomoasset-api.entrypoints=websecure"
+      - "traefik.http.routers.fomoasset-api.tls=true"
+      - "traefik.http.routers.fomoasset-api.tls.certresolver=letsencrypt"
+      - "traefik.http.services.fomoasset-api.loadbalancer.server.port=8000"
+
+  celery_worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: celery -A core worker -l info --concurrency=4
+    volumes:
+      - media_data:/app/media
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DJANGO_DEBUG: "False"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-change-me-in-production-fomoasset-secret}
+      DATABASE_URL: ${DATABASE_URL:-postgres://fomoasset_user:fomoasset_change_me@db:5432/fomoasset_db}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/1}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/2}
+      USE_MINIO: ${USE_MINIO:-True}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://minio:9000}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin_change_me}
+      MINIO_BUCKET: ${MINIO_BUCKET:-broker-media}
+      RESEND_API_KEY: ${RESEND_API_KEY:-re_UajKm7ZP_8831rfuaqWQ634GKghUZXZVf}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-service@fomoasset.com}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - internal
+
+  celery_beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: celery -A core beat -l info
+    volumes:
+      - media_data:/app/media
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DJANGO_DEBUG: "False"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-change-me-in-production-fomoasset-secret}
+      DATABASE_URL: ${DATABASE_URL:-postgres://fomoasset_user:fomoasset_change_me@db:5432/fomoasset_db}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/1}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/2}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - internal
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: production
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-https://api.fomoasset.com}
+        VITE_FRONTEND_URL: ${VITE_FRONTEND_URL:-https://fomoasset.com}
+    restart: unless-stopped
+    expose:
+      - "3000"
+    networks:
+      - internal
+      - dokploy-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=dokploy-network"
+      - "traefik.http.routers.fomoasset-frontend.rule=Host(`${FRONTEND_DOMAIN:-fomoasset.com}`) || Host(`www.${FRONTEND_DOMAIN:-fomoasset.com}`)"
+      - "traefik.http.routers.fomoasset-frontend.entrypoints=websecure"
+      - "traefik.http.routers.fomoasset-frontend.tls=true"
+      - "traefik.http.routers.fomoasset-frontend.tls.certresolver=letsencrypt"
+      - "traefik.http.services.fomoasset-frontend.loadbalancer.server.port=3000"
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  media_data:
+
+networks:
+  dokploy-network:
+    external: true
+  internal:
+    driver: bridge

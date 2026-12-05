@@ -1,0 +1,150 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en" data-theme="{{ THEME }}" data-default-mode="{{ DEFAULT_MODE }}">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}Dashboard{% endblock %} · {{ BROKER_NAME }}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500..800&amp;family=Inter:wght@300..600&amp;display=swap" rel="stylesheet">
+  <script src="{% static 'scripts/mode.js' %}"></script>
+  <link rel="icon" href="{% url 'favicon' %}" type="image/svg+xml">
+  <link rel="alternate icon" href="{% static 'images/favicon-32.png' %}" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
+  <meta name="theme-color" content="#f6f8fb">
+  <link rel="stylesheet" href="{% static 'styles/theme.css' %}"><link rel="stylesheet" href="{% static 'styles/brand.css' %}">
+  <link rel="stylesheet" href="{% static 'styles/main.css' %}">
+  <link rel="stylesheet" href="{% static 'styles/tailwind.css' %}">
+  <link rel="stylesheet" href="{% static 'styles/dash.css' %}">
+  {% block head %}{% endblock %}
+  {% if THEME_OVERRIDES %}<style>{{ THEME_OVERRIDES|safe }}</style>{% endif %}
+</head>
+<body class="dash" data-page="{{ slug }}">
+{% include "comps/icons.html" %}
+
+<header class="dtop">
+  <a href="{% url 'dashboard' %}" class="logo dtop__brand" translate="no">{% include "comps/logo.html" %}</a>
+  <div class="dtop__meta">
+    <span class="dtop__crumb">{{ BROKER_NAME }} · Client portal</span>
+  </div>
+  <div class="dtop__right">
+    <a href="{% url 'contact' %}" class="dtop__link">Support</a>
+    <div class="notif-wrap" data-notif-wrap>
+      <button type="button" class="notif-btn" aria-label="Notifications" aria-expanded="false" data-notif-toggle>
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        {% if unread_notifications_count %}<span class="notif-dot" data-notif-badge>{{ unread_notifications_count }}</span>{% endif %}
+      </button>
+      <div class="notif-menu" data-notif-menu hidden>
+        <div class="notif-head">
+          <b>Notifications</b>
+          {% if unread_notifications_count %}
+          <button type="button" class="notif-clear" data-notif-read data-url="{% url 'notifications_read' %}" data-csrf="{{ csrf_token }}">Mark all read</button>
+          {% endif %}
+        </div>
+        <div class="notif-list">
+          {% for n in user_notifications %}
+          <a href="{{ n.url|default:'/transactions/' }}" class="notif-item{% if not n.is_read %} notif-item--unread{% endif %}">
+            <div class="notif-item__top">
+              <b>{{ n.title }}</b>
+              {% if n.amount is not None %}
+              <span class="{% if n.amount >= 0 %}up{% else %}dn{% endif %}">{% if n.amount >= 0 %}+{% endif %}${{ n.amount|floatformat:2 }}</span>
+              {% endif %}
+            </div>
+            {% if n.message %}<p>{{ n.message }}</p>{% endif %}
+            <small>{{ n.created_at|timesince }} ago</small>
+          </a>
+          {% empty %}
+          <div class="notif-empty">No notifications yet. Mining payouts, bot payouts, and account updates appear here.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    <div class="dtop__bal"><span class="label">Balance</span><b>${% if profile %}{{ profile.balance|floatformat:2 }}{% else %}24,830.50{% endif %}</b></div>
+    <a href="{% url 'settings' %}" class="avatar" aria-label="Profile" style="overflow:hidden">{% if profile and profile.avatar %}<img src="{{ profile.avatar.url }}" alt="Avatar" style="width:100%;height:100%;object-fit:cover">{% elif profile %}{{ profile.initials }}{% else %}AM{% endif %}</a>
+  </div>
+</header>
+
+<aside class="side">
+  <a href="{% url 'home' %}" class="logo" translate="no">{% include "comps/logo.html" %}</a>
+  <nav>
+    <span class="side__label">Account</span>
+    <a href="{% url 'dashboard' %}" class="{% if slug == 'dashboard' %}is-active{% endif %}">Overview</a>
+    <a href="{% url 'traderoom' %}" class="{% if slug == 'traderoom' %}is-active{% endif %}">Trade room</a>
+    <a href="{% url 'copy-trading' %}" class="{% if slug == 'copy-trading' %}is-active{% endif %}">Copy trading</a>
+    <a href="{% url 'plans' %}" class="{% if slug == 'plans' or slug == 'trading-plans' %}is-active{% endif %}">Plans</a>
+    <a href="{% url 'mining' %}" class="{% if slug == 'mining' %}is-active{% endif %}">Mining</a>
+    <a href="{% url 'transactions' %}" class="{% if slug == 'transactions' %}is-active{% endif %}">History</a>
+    <span class="side__label">Funds</span>
+    <a href="{% url 'deposit' %}" class="{% if slug == 'deposit' %}is-active{% endif %}">Deposit</a>
+    <a href="{% url 'withdraw' %}" class="{% if slug == 'withdraw' %}is-active{% endif %}">Withdraw</a>
+    <span class="side__label">Profile</span>
+    <a href="{% url 'referrals' %}" class="{% if slug == 'referrals' %}is-active{% endif %}">Referrals</a>
+    <a href="{% url 'settings' %}" class="{% if slug == 'settings' %}is-active{% endif %}">Settings</a>
+  </nav>
+  <a href="{% url 'logout' %}" class="side__out">Sign out</a>
+</aside>
+
+<main class="dmain">
+  <div class="dhead"><h1>{% block heading %}Overview{% endblock %}</h1><p class="muted">{% block sub %}{% endblock %}</p></div>
+  <div class="dcontent {% block layout %}{% endblock %}">{% block content %}{% endblock %}</div>
+</main>
+
+<nav class="tabbar" aria-label="Main">
+  <a href="{% url 'dashboard' %}" class="{% if slug == 'dashboard' %}is-active{% endif %}"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home</a>
+  <a href="{% url 'traderoom' %}" class="{% if slug == 'traderoom' %}is-active{% endif %}"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9"/></svg>Trade</a>
+  <a href="{% url 'deposit' %}" class="{% if slug == 'deposit' %}is-active{% endif %}"><svg viewBox="0 0 24 24"><path d="M12 4v12M6 12l6 6 6-6M5 20h14"/></svg>Deposit</a>
+  <a href="{% url 'transactions' %}" class="{% if slug == 'transactions' %}is-active{% endif %}"><svg viewBox="0 0 24 24"><path d="M5 5h14M5 12h14M5 19h14"/></svg>History</a>
+  <button data-more><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
+</nav>
+<div class="sheet" data-sheet>
+  <div class="sheet__panel">
+    <a href="{% url 'withdraw' %}">Withdraw</a><a href="{% url 'copy-trading' %}">Copy trading</a><a href="{% url 'plans' %}">Plans</a><a href="{% url 'mining' %}">Mining</a><a href="{% url 'referrals' %}">Referrals</a><a href="{% url 'settings' %}">Settings</a>
+    <a href="{% url 'contact' %}">Support</a><a href="{% url 'logout' %}">Sign out</a>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+{% include "comps/translator.html" %}
+<script src="{% static 'scripts/dash.js' %}"></script>
+<script>
+(() => {
+  const wrap = document.querySelector('[data-notif-wrap]');
+  if (!wrap) return;
+  const toggle = wrap.querySelector('[data-notif-toggle]');
+  const menu = wrap.querySelector('[data-notif-menu]');
+  const readBtn = wrap.querySelector('[data-notif-read]');
+  const badge = wrap.querySelector('[data-notif-badge]');
+  if (!toggle || !menu) return;
+
+  const setOpen = (open) => {
+    menu.hidden = !open;
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  toggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setOpen(menu.hidden);
+  });
+  document.addEventListener('click', (e) => {
+    if (!wrap.contains(e.target)) setOpen(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setOpen(false);
+  });
+  if (readBtn) {
+    readBtn.addEventListener('click', async () => {
+      const token = readBtn.dataset.csrf || document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+      try {
+        const res = await fetch(readBtn.dataset.url, {
+          method: 'POST',
+          headers: { 'X-CSRFToken': token, 'X-Requested-With': 'XMLHttpRequest' },
+        });
+        if (!res.ok) return;
+        if (badge) badge.remove();
+        readBtn.remove();
+        wrap.querySelectorAll('.notif-item--unread').forEach(el => el.classList.remove('notif-item--unread'));
+      } catch (_) {}
+    });
+  }
+})();
+</script>
+{% block scripts %}{% endblock %}
+{% include "comps/live_chat.html" %}
+{% include "comps/toasts.html" %}
+</body></html>

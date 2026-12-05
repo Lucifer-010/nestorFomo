@@ -1,0 +1,140 @@
+name: CI & Background Tasks
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  sqlite-unit-and-tasks:
+    name: Unit Tests, Seeding & Background Tasks (SQLite)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install Node dependencies & build Tailwind CSS
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Django system checks & migration check
+        env:
+          DJANGO_SECRET_KEY: ci-test-secret-key-not-for-production
+          DJANGO_DEBUG: "True"
+          LOG_TO_FILE: "False"
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+
+      - name: Migrate & verify seed_broker command
+        env:
+          DJANGO_SECRET_KEY: ci-test-secret-key-not-for-production
+          DJANGO_DEBUG: "True"
+          LOG_TO_FILE: "False"
+        run: |
+          python manage.py migrate --noinput
+          python manage.py seed_broker
+
+      - name: Smoke-test Celery background tasks (bot trades, rerank, mining payouts)
+        env:
+          DJANGO_SECRET_KEY: ci-test-secret-key-not-for-production
+          DJANGO_DEBUG: "True"
+          LOG_TO_FILE: "False"
+        run: |
+          python manage.py shell -c "
+          from app.tasks import simulate_copy_traders, rerank_copy_traders_weekly, process_mining_payouts
+          from app.models import CopyTrader
+          assert CopyTrader.objects.count() == 20
+          assert simulate_copy_traders(batch_size=20) == 20
+          assert rerank_copy_traders_weekly() == 20
+          assert process_mining_payouts(force_due=True) >= 0
+          print('All Celery background tasks verified successfully.')
+          "
+
+      - name: Run full Django test suite
+        env:
+          DJANGO_SECRET_KEY: ci-test-secret-key-not-for-production
+          DJANGO_DEBUG: "True"
+          LOG_TO_FILE: "False"
+        run: python manage.py test --verbosity=2
+
+      - name: Collect static files
+        env:
+          DJANGO_SECRET_KEY: ci-test-secret-key-not-for-production
+          DJANGO_DEBUG: "False"
+          LOG_TO_FILE: "False"
+        run: python manage.py collectstatic --noinput --clear
+
+  postgres-redis-integration:
+    name: Integration Tests (PostgreSQL 16 + Redis 7)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: broker_test
+          POSTGRES_USER: broker
+          POSTGRES_PASSWORD: broker_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run full test suite against PostgreSQL & Redis
+        env:
+          DJANGO_SECRET_KEY: ci-test-secret-key-not-for-production
+          DJANGO_DEBUG: "True"
+          LOG_TO_FILE: "False"
+          DATABASE_URL: postgres://broker:broker_ci_password@localhost:5432/broker_test
+          REDIS_URL: redis://localhost:6379/1
+        run: python manage.py test --verbosity=2

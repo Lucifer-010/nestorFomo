@@ -1,0 +1,43 @@
+{% extends "dash_base.html" %}
+{% load static %}
+{% block title %}Mining{% endblock %}
+{% block heading %}Cloud Mining{% endblock %}
+{% block sub %}Monitor your active mining rigs and daily Celery payouts.{% endblock %}
+{% block layout %}two{% endblock %}
+{% block content %}
+{% if submitted %}
+<div class="form-ok" style="grid-column:1/-1">Mining rig activated! Daily payouts will be credited automatically.</div>
+{% endif %}
+{% if form.errors %}
+<div class="form-err" style="grid-column:1/-1">{% for f, errs in form.errors.items %}{{ errs.0 }} {% endfor %}</div>
+{% endif %}
+
+<div class="card" data-in style="grid-column:1/-1">
+  <div class="card__head">
+    <h3>Your active mining rigs</h3>
+    <a href="{% url 'plans' %}?tab=mining" class="btn btn--dark" style="padding:.5rem .95rem;font-size:.84rem;text-decoration:none;color:var(--on-ink)">Browse mining plans →</a>
+  </div>
+  <div class="list">
+    {% for s in mining_subs %}
+    <div class="li">
+      <div class="li__l">
+        <span class="li__ico tint-sand"><svg class="i"><use href="#i-cpu"/></svg></span>
+        <div>
+          <b>{{ s.plan.name }}</b>
+          <small>Invested ${{ s.amount_invested }} · Day {{ s.days_paid }}/{{ s.plan.duration_days }} · {{ s.get_status_display }}</small>
+        </div>
+      </div>
+      <div class="li__r"><b class="up">+${{ s.daily_payout }}/day</b><small>Earned ${{ s.total_earned }}</small></div>
+    </div>
+    {% empty %}
+    <div class="li">
+      <div>
+        <b>No active mining plans yet</b>
+        <small>Pick a mining tier on the Plans page to start earning daily payouts.</small>
+      </div>
+      <div class="li__r"><a href="{% url 'plans' %}?tab=mining" class="chip is-on">View mining plans</a></div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

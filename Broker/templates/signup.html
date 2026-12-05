@@ -1,0 +1,12 @@
+{% extends "auth_base.html" %}{% block title %}Open account{% endblock %}
+{% block form %}<h1 style="font-size:3rem;margin-bottom:.6rem">Open your <em>account.</em></h1><p class="muted" style="margin-bottom:2rem">Takes about two minutes. No card required.</p>
+<form class="form" method="post" action="{% url 'signup' %}">{% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+{% if form.errors %}<div class="form-err">{% for f, errs in form.errors.items %}{{ errs.0 }} {% endfor %}</div>{% endif %}
+<div class="row2"><label class="field">First name<input name="first_name" maxlength="80" value="{{ form.first_name.value|default:'' }}" required></label><label class="field">Last name<input name="last_name" maxlength="80" value="{{ form.last_name.value|default:'' }}" required></label></div>
+<div class="row2"><label class="field">Email<input type="email" name="email" maxlength="254" value="{{ form.email.value|default:'' }}" required></label><label class="field">Phone number<input type="tel" name="phone" maxlength="25" placeholder="+44 7000 000000" value="{{ form.phone.value|default:'' }}" required></label></div>
+<label class="field">Country<select name="country" required><option value="">Select your country</option>{% for c in countries %}<option value="{{ c }}"{% if form.country.value == c %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+<label class="field">Referral code <span class="muted">(optional · +$10 bonus for you &amp; your friend)</span><input name="referral_code" maxlength="16" placeholder="e.g. LMN8X2K9" value="{{ form.referral_code.value|default:ref_code }}" style="text-transform:uppercase"></label>
+<label class="field">Password<div class="pw-wrap"><input type="password" name="password" minlength="8" maxlength="128" required><button type="button" class="pw-eye" data-pw-toggle aria-label="Show password"><svg class="i"><use href="#i-eye"/></svg></button></div></label>
+<label class="muted" style="font-size:.82rem"><input type="checkbox" name="agree_terms" value="on" required> I agree to the <a href="{% url 'terms' %}" style="text-decoration:underline">Terms</a> and <a href="{% url 'risk-disclosure' %}" style="text-decoration:underline">Risk Disclosure</a>.</label>
+<button type="submit" class="btn btn--dark btn--lg" style="justify-content:center">Create account</button></form>
+<p class="muted" style="margin-top:1.5rem">Already registered? <a href="{% url 'login' %}" style="color:var(--ink);text-decoration:underline">Sign in</a></p>{% endblock %}

@@ -1,0 +1,147 @@
+{% extends "dash_base.html" %}
+{% load static %}
+{% block title %}Plans{% endblock %}
+{% block heading %}Plans &amp; Upgrades{% endblock %}
+{% block sub %}Choose a Trading Bot tier or Cloud Mining tier.{% endblock %}
+{% block layout %}two{% endblock %}
+{% block content %}
+{% if submitted %}
+<div class="form-ok" style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
+  <span>Trading bot activated! Background Celery workers are running your plan.</span>
+  <a href="{% url 'traderoom' %}" class="chip is-on">Open Trade room →</a>
+</div>
+{% endif %}
+{% if form.errors %}<div class="form-err" style="grid-column:1/-1">{% for f, errs in form.errors.items %}{{ errs.0 }} {% endfor %}</div>{% endif %}
+
+<div class="pstage" data-stage data-tab="{{ active_tab|default:'trading' }}" data-in>
+  <div class="plans-top">
+    <div class="ptabs{% if active_tab == 'mining' %} is-mining{% endif %}" role="tablist" aria-label="Plan categories" data-ptabs>
+      <span class="ptabs__glider" aria-hidden="true"></span>
+      <button type="button" role="tab" class="ptabs__btn{% if active_tab != 'mining' %} is-on{% endif %}" aria-selected="{% if active_tab != 'mining' %}true{% else %}false{% endif %}" data-plan-tab="trading">Trading Plans</button>
+      <button type="button" role="tab" class="ptabs__btn{% if active_tab == 'mining' %} is-on{% endif %}" aria-selected="{% if active_tab == 'mining' %}true{% else %}false{% endif %}" data-plan-tab="mining">Mining Plans</button>
+    </div>
+    <span class="muted" style="font-size:.88rem">Balance <b class="up">${% if profile %}{{ profile.balance|floatformat:2 }}{% else %}0.00{% endif %}</b></span>
+  </div>
+
+  <!-- TAB 1: TRADING PLANS -->
+  <section class="tpanel{% if active_tab != 'mining' %} is-anim{% endif %}" data-plan-pane="trading" {% if active_tab == 'mining' %}hidden{% endif %}>
+    <div class="plans-grid">
+      {% for p in trading_plans %}
+      <form class="tplan{% if forloop.counter >= 4 %} tplan--featured{% endif %}" style="--i:{{ forloop.counter0 }}" method="post" action="{% url 'trading-plans' %}">{% csrf_token %}
+        <input type="hidden" name="plan_id" value="{{ p.id }}">
+        <span class="tplan__eyebrow">TIER {{ forloop.counter }} · {{ p.tier|upper }}</span>
+        <h3 class="tplan__name">{{ p.name }}</h3>
+        <div class="tplan__price">
+          <b>${{ p.min_deposit|floatformat:0 }}</b>
+          <span>{% if p.min_deposit == p.max_deposit %}Plan Amount{% else %}Min Deposit{% endif %}</span>
+        </div>
+        <ul class="tplan__list">
+          {% for feat in p.feature_list %}
+          <li>
+            <svg class="tplan__chk" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg>
+            <span>{{ feat }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        <div class="tplan__foot">
+          <input type="hidden" name="amount" value="{{ p.min_deposit }}">
+          <button type="submit" class="tplan__btn">Select Tier</button>
+        </div>
+      </form>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- TAB 2: MINING PLANS -->
+  <section class="tpanel{% if active_tab == 'mining' %} is-anim{% endif %}" data-plan-pane="mining" {% if active_tab != 'mining' %}hidden{% endif %}>
+    <div class="plans-grid">
+      {% for p in mining_plans %}
+      <form class="tplan{% if forloop.counter >= 4 %} tplan--featured{% endif %}" style="--i:{{ forloop.counter0 }}" method="post" action="{% url 'mining' %}">{% csrf_token %}
+        <input type="hidden" name="plan_id" value="{{ p.id }}">
+        <span class="tplan__eyebrow">TIER {{ forloop.counter }} · CLOUD RIG</span>
+        <h3 class="tplan__name">{{ p.name }}</h3>
+        <div class="tplan__price">
+          <b>${{ p.min_deposit|floatformat:0 }}</b>
+          <span>{% if p.min_deposit == p.max_deposit %}Plan Amount{% else %}Min Deposit{% endif %}</span>
+        </div>
+        <ul class="tplan__list">
+          <li>
+            <svg class="tplan__chk" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg>
+            <span>{{ p.daily_return_pct }}% Daily Payout · {{ p.duration_days }} Days</span>
+          </li>
+          <li>
+            <svg class="tplan__chk" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg>
+            <span>{{ p.hashrate }} Dedicated Cloud Hashrate</span>
+          </li>
+          <li>
+            <svg class="tplan__chk" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg>
+            <span>Automated 24h Celery Settlement</span>
+          </li>
+          <li>
+            <svg class="tplan__chk" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg>
+            <span>{% if p.min_deposit == p.max_deposit %}Fixed Allocation Plan{% else %}Up to ${{ p.max_deposit|floatformat:0 }} Allocation{% endif %}</span>
+          </li>
+        </ul>
+        <div class="tplan__foot">
+          <input type="hidden" name="amount" value="{{ p.min_deposit }}">
+          <button type="submit" class="tplan__btn">Select Tier</button>
+        </div>
+      </form>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const stage = document.querySelector('[data-stage]');
+  const bar = document.querySelector('[data-ptabs]');
+  const panes = [...document.querySelectorAll('[data-plan-pane]')];
+  if (!stage || !bar || !panes.length) return;
+  const btns = [...bar.querySelectorAll('[data-plan-tab]')];
+  const glider = bar.querySelector('.ptabs__glider');
+
+  const positionGlider = (btn) => {
+    if (!glider || !btn) return;
+    glider.style.width = btn.offsetWidth + 'px';
+    glider.style.transform = `translateX(${btn.offsetLeft - 5}px)`;
+  };
+
+  const activate = (key, animate) => {
+    const activeBtn = btns.find(b => b.dataset.planTab === key) || btns[0];
+    stage.dataset.tab = key;
+    bar.classList.toggle('is-mining', key === 'mining');
+    btns.forEach(b => {
+      const on = b === activeBtn;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    positionGlider(activeBtn);
+    panes.forEach(p => {
+      const on = p.dataset.planPane === key;
+      p.hidden = !on;
+      p.classList.remove('is-anim');
+      if (on && animate) {
+        void p.offsetWidth;
+        p.classList.add('is-anim');
+      }
+    });
+  };
+
+  bar.addEventListener('click', e => {
+    const b = e.target.closest('[data-plan-tab]');
+    if (!b || b.classList.contains('is-on')) return;
+    const key = b.dataset.planTab;
+    activate(key, true);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', key);
+      history.replaceState(null, '', url.toString());
+    } catch (_) {}
+  });
+
+  window.addEventListener('resize', () => positionGlider(bar.querySelector('.ptabs__btn.is-on')));
+  positionGlider(bar.querySelector('.ptabs__btn.is-on'));
+})();
+</script>
+{% endblock %}

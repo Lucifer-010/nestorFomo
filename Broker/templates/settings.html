@@ -1,0 +1,38 @@
+{% extends "dash_base.html" %}
+{% block title %}Settings{% endblock %}
+{% block heading %}Settings{% endblock %}
+{% block sub %}Manage your profile, language, appearance and security.{% endblock %}
+{% block layout %}even{% endblock %}
+{% block content %}
+<form class="card form" method="post" action="{% url 'settings' %}" enctype="multipart/form-data" data-in>{% csrf_token %}<h3>Profile</h3>
+{% if submitted %}<div class="form-ok">Profile updated.</div>{% endif %}
+{% if form.errors %}<div class="form-err">{% for f, errs in form.errors.items %}{{ errs.0 }} {% endfor %}</div>{% endif %}
+<div style="display:flex;align-items:center;gap:1rem;margin-bottom:.6rem">
+  <div class="avatar" style="width:60px;height:60px;overflow:hidden;font-size:1.1rem">
+    {% if profile and profile.avatar %}<img src="{{ profile.avatar.url }}" alt="Avatar" style="width:100%;height:100%;object-fit:cover">{% elif profile %}{{ profile.initials }}{% else %}AM{% endif %}
+  </div>
+  <label class="field" style="flex:1">Profile photo (stored via MinIO / media)<input type="file" name="avatar" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+</div>
+<div class="row2"><label class="field">First name<input name="first_name" maxlength="80" value="{% if form.first_name.value %}{{ form.first_name.value }}{% elif profile %}{{ profile.user.first_name }}{% else %}Amara{% endif %}" required></label><label class="field">Last name<input name="last_name" maxlength="80" value="{% if form.last_name.value %}{{ form.last_name.value }}{% elif profile %}{{ profile.user.last_name }}{% else %}Mensah{% endif %}" required></label></div>
+<label class="field">Email<input type="email" name="email" maxlength="254" value="{% if form.email.value %}{{ form.email.value }}{% elif profile %}{{ profile.user.email }}{% else %}amara@example.com{% endif %}" required></label>
+<label class="field">Phone<input type="tel" name="phone" maxlength="25" value="{% if form.phone.value %}{{ form.phone.value }}{% elif profile and profile.phone %}{{ profile.phone }}{% else %}+44 7000 000000{% endif %}" required></label>
+<button type="submit" class="btn btn--dark btn--block">Save changes</button></form>
+
+<div style="display:grid;gap:1rem">
+  <div class="card" data-in>
+    <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.4rem">
+      <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--accent-deep)">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z" />
+      </svg>
+      <h3>Language &amp; Appearance</h3>
+    </div>
+    <p class="muted" style="font-size:.86rem;margin-bottom:.6rem">Switch display language and toggle dark or light mode.</p>
+    <div id="settings-prefs-mount"></div>
+  </div>
+
+  <div class="card" data-in><h3>Security</h3>
+    <form class="form" onsubmit="return false" style="margin:1rem 0"><label class="field">Current password<input type="password"></label><label class="field">New password<input type="password"></label><button class="btn btn--soft btn--block">Update password</button></form>
+  </div>
+</div>
+{% endblock %}

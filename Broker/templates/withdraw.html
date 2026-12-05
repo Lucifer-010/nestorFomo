@@ -1,0 +1,81 @@
+{% extends "dash_base.html" %}
+{% load static %}
+{% block title %}Withdraw{% endblock %}
+{% block heading %}Withdraw{% endblock %}
+{% block sub %}Pick an amount, choose a payout method, and enter your destination.{% endblock %}
+{% block layout %}two{% endblock %}
+{% block content %}
+<form class="card form" method="post" action="{% url 'withdraw' %}" data-in data-withdraw-form data-balance="{% if profile %}{{ profile.balance }}{% else %}0{% endif %}">{% csrf_token %}
+  {% if submitted %}<div class="form-ok">Withdrawal request submitted for review.</div>{% endif %}
+  {% if form.errors %}<div class="form-err">{% for f, errs in form.errors.items %}{{ errs.0 }} {% endfor %}</div>{% endif %}
+  <div class="card__head"><span class="label">1. Amount (USD)</span><span class="muted" style="font-size:.85rem">Available <b class="up">${% if profile %}{{ profile.balance|floatformat:2 }}{% else %}0.00{% endif %}</b></span></div>
+  <input class="amount" name="amount" placeholder="0.00" value="{{ form.amount.value|default:'' }}" inputmode="decimal" data-amount required>
+  <div class="quick" data-quick-pct>
+    <button type="button" data-pct="0.25">25%</button>
+    <button type="button" data-pct="0.5">50%</button>
+    <button type="button" data-pct="0.75">75%</button>
+    <button type="button" data-pct="1">Max</button>
+  </div>
+  <span class="label" style="margin-top:.6rem">2. Payout method</span>
+  <div class="method" data-withdraw-methods>
+    {% for m in withdraw_methods %}
+    <label data-label="{{ m.destination_label }}" data-placeholder="{{ m.destination_placeholder }}">
+      <input type="radio" name="method" value="{{ m.code }}" {% if form.method.value == m.code or not form.method.value and forloop.first %}checked{% endif %}>
+      <span style="display:flex;align-items:center;gap:.65rem">
+        <img class="mkt-ico" src="{{ m.icon_url }}" alt="{{ m.name }}" loading="lazy">
+        <span><b>{{ m.name }}</b><small>{{ m.processing_time }}{% if m.min_amount %} · Min ${{ m.min_amount|floatformat:0 }}{% endif %}</small></span>
+      </span>
+    </label>
+    {% empty %}
+    <p class="muted">No withdrawal methods are currently enabled by the administrator.</p>
+    {% endfor %}
+  </div>
+  <label class="field">3. <span data-dest-label>Account / Wallet address</span><input name="destination" minlength="4" maxlength="180" value="{{ form.destination.value|default:'' }}" placeholder="Enter payout destination" data-dest-input required></label>
+  <button type="submit" class="btn btn--dark btn--lg btn--block">Submit request</button>
+</form>
+<div class="card" data-in>
+  <h3>Recent &amp; Pending</h3>
+  <div class="list">
+    {% for tx in recent_withdrawals %}
+    <div class="li">
+      <div><b>{{ tx.note|default:"Withdrawal" }}</b><small>{{ tx.created_at|date:"d M, H:i" }}</small></div>
+      <div class="li__r"><b class="dn">${{ tx.amount|floatformat:2 }}</b><small>Submitted</small></div>
+    </div>
+    {% empty %}
+    <div class="li"><div><b>No withdrawals yet</b><small>Submitted requests appear here</small></div></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  var form = document.querySelector('[data-withdraw-form]');
+  if (!form) return;
+  var bal = parseFloat(form.getAttribute('data-balance')) || 0;
+  var amtInput = form.querySelector('[data-amount]');
+  form.querySelectorAll('[data-quick-pct] button').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var pct = parseFloat(btn.getAttribute('data-pct')) || 0;
+      if (amtInput && bal > 0) {
+        amtInput.value = (bal * pct).toFixed(2);
+      }
+    });
+  });
+  var lbl = form.querySelector('[data-dest-label]');
+  var inp = form.querySelector('[data-dest-input]');
+  function syncMethod() {
+    var checked = form.querySelector('input[name="method"]:checked');
+    var card = checked ? checked.closest('label') : null;
+    if (card && lbl && inp) {
+      lbl.textContent = card.getAttribute('data-label') || 'Account / Wallet address';
+      inp.placeholder = card.getAttribute('data-placeholder') || 'Enter payout destination';
+    }
+  }
+  form.querySelectorAll('input[name="method"]').forEach(function(r){
+    r.addEventListener('change', syncMethod);
+  });
+  syncMethod();
+})();
+</script>
+{% endblock %}

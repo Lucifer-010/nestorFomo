@@ -1,0 +1,19 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en" data-theme="{{ THEME }}" data-default-mode="{{ DEFAULT_MODE }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} · {{ BROKER_NAME }}</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500..800&amp;family=Inter:wght@300..600&amp;display=swap" rel="stylesheet">
+<script src="{% static 'scripts/mode.js' %}"></script>
+  <link rel="icon" href="{% url 'favicon' %}" type="image/svg+xml">
+  <link rel="alternate icon" href="{% static 'images/favicon-32.png' %}" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
+  <meta name="theme-color" content="#f6f8fb">
+  <link rel="stylesheet" href="{% static 'styles/theme.css' %}"><link rel="stylesheet" href="{% static 'styles/brand.css' %}"><link rel="stylesheet" href="{% static 'styles/main.css' %}">
+  <link rel="stylesheet" href="{% static 'styles/tailwind.css' %}">
+{% if THEME_OVERRIDES %}<style>{{ THEME_OVERRIDES|safe }}</style>{% endif %}
+<style>.auth{display:grid;grid-template-columns:1fr;min-height:100vh}.auth__form{display:flex;flex-direction:column;justify-content:center;padding:2rem max(20px,6vw);max-width:620px;width:100%;margin:auto}.auth__img{display:none;position:relative;background:var(--accent)}.auth__img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.auth__img blockquote{position:absolute;left:2rem;right:2rem;bottom:2rem;background:var(--card);padding:1.4rem;border-radius:10px;font-family:var(--serif);font-size:1.3rem;line-height:1.3}.pw-wrap{position:relative;display:flex;align-items:center}.pw-wrap input{width:100%;padding-right:3rem}.pw-eye{position:absolute;right:.6rem;background:none;border:0;color:var(--muted);cursor:pointer;padding:.45rem;display:grid;place-items:center;border-radius:6px}.pw-eye:hover{color:var(--ink);background:var(--bg2)}@media(min-width:861px){.auth{grid-template-columns:1fr 1fr}.auth__img{display:block}}</style></head>
+<body>{% include "comps/icons.html" %}<div class="auth"><div class="auth__form">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3rem"><a href="{% url 'home' %}" class="logo" translate="no">{% include "comps/logo.html" %}</a></div>
+{% block form %}{% endblock %}</div>
+<div class="auth__img"><img src="{% static 'images/about.jpg' %}" alt=""><blockquote>{{ BROKER_TAGLINE }}</blockquote></div></div>{% include "comps/translator.html" %}
+<script>document.querySelectorAll('[data-pw-toggle]').forEach(function(b){b.addEventListener('click',function(){var inp=b.previousElementSibling,show=inp.type==='password';inp.type=show?'text':'password';b.setAttribute('aria-label',show?'Hide password':'Show password');b.querySelector('use').setAttribute('href',show?'#i-eye-off':'#i-eye');});});</script>{% include "comps/live_chat.html" %}{% include "comps/toasts.html" %}
+</body></html>
