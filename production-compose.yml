@@ -83,7 +83,7 @@ services:
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin_change_me}
       MINIO_BUCKET: ${MINIO_BUCKET:-broker-media}
-      RESEND_API_KEY: ${RESEND_API_KEY:-re_UajKm7ZP_8831rfuaqWQ634GKghUZXZVf}
+      RESEND_API_KEY: ${RESEND_API_KEY}
       RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-service@fomoasset.com}
     depends_on:
       db:
@@ -127,7 +127,7 @@ services:
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin_change_me}
       MINIO_BUCKET: ${MINIO_BUCKET:-broker-media}
-      RESEND_API_KEY: ${RESEND_API_KEY:-re_UajKm7ZP_8831rfuaqWQ634GKghUZXZVf}
+      RESEND_API_KEY: ${RESEND_API_KEY}
       RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-service@fomoasset.com}
     depends_on:
       db:
