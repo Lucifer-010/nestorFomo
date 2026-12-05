@@ -16,6 +16,8 @@ import {
   Send,
   ArrowRight,
   X,
+  Copy,
+  Users,
 } from 'lucide-react';
 import { UserPosition, useFomoStore } from '../../context/FomoStoreContext';
 import { useAuth } from '../../context/AuthContext';
@@ -34,7 +36,9 @@ export const FomoProfilePage: React.FC = () => {
   const {
     traders,
     following,
-    toggleFollow,
+    fomoFollows,
+    setCopyTraderModalTarget,
+    followOrCopyTrader,
     portfolioValue,
     totalCash,
     totalPnl24h,
@@ -51,6 +55,7 @@ export const FomoProfilePage: React.FC = () => {
     : null;
 
   const [tf, setTf] = useState<(typeof TIMEFRAMES)[number]>('24h');
+  const [profileSection, setProfileSection] = useState<'positions' | 'following'>('positions');
   const [posStatus, setPosStatus] = useState<'open' | 'closed'>('open');
   const [posFilter, setPosFilter] = useState<'All' | 'Tokens' | 'Perps'>('All');
   const [selectedPosId, setSelectedPosId] = useState<string | null>(null);
@@ -80,6 +85,10 @@ export const FomoProfilePage: React.FC = () => {
   const whole = Math.floor(equity).toLocaleString('en-US');
   const decimals = (equity % 1).toFixed(2).substring(1);
   const isFollowing = externalTrader ? following.includes(externalTrader.handle) : false;
+  const isCopyingExternal = !!(externalTrader?.isCopying && (externalTrader.copyAmount || 0) > 0);
+  const activeCopyFollows = fomoFollows.filter((f) => f.isCopying && f.copyAmount > 0);
+  const followingOnlyList = fomoFollows.filter((f) => !f.isCopying || f.copyAmount <= 0);
+  const totalFollowingCount = Math.max(following.length, fomoFollows.length);
 
   const ownFilteredPositions = positions.filter((p) => {
     if (p.status !== posStatus) return false;
@@ -272,14 +281,23 @@ export const FomoProfilePage: React.FC = () => {
               <motion.button
                 whileTap={{ scale: 0.95 }}
                 transition={SPRING_SNAPPY}
-                onClick={() => toggleFollow(externalTrader!.handle)}
-                className={`rounded-xl px-6 py-2.5 text-sm font-bold transition-all ${
-                  isFollowing
+                onClick={() => setCopyTraderModalTarget(externalTrader!)}
+                className={`flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm font-bold transition-all ${
+                  isCopyingExternal
+                    ? 'bg-[#00D26A]/15 border border-[#00D26A]/40 text-[#00D26A]'
+                    : isFollowing
                     ? 'bg-[#161426] border border-white/15 text-white'
                     : 'bg-[#4F6BFF] text-white shadow-fomo-blue'
                 }`}
               >
-                {isFollowing ? 'Following' : 'Follow'}
+                <Copy className="w-4 h-4" />
+                <span>
+                  {isCopyingExternal
+                    ? `Copying $${(externalTrader!.copyAmount || 0).toLocaleString()}`
+                    : isFollowing
+                    ? 'Following · Copy'
+                    : 'Follow & Copy'}
+                </span>
               </motion.button>
             </div>
           )}
@@ -293,19 +311,37 @@ export const FomoProfilePage: React.FC = () => {
           </div>
           <p className="text-sm text-white/90">{bio}</p>
 
-          <div className="flex items-center gap-4 text-sm">
-            <span>
+          <div className="flex flex-wrap items-center gap-4 text-sm">
+            <button
+              type="button"
+              onClick={() => isOwnProfile && setProfileSection('following')}
+              className={isOwnProfile ? 'hover:opacity-80 transition-opacity' : 'cursor-default'}
+            >
               <strong className="text-white font-bold">
-                {isOwnProfile ? following.length : externalTrader!.following}
+                {isOwnProfile ? totalFollowingCount : externalTrader!.following}
               </strong>{' '}
               <span className="text-[#8A899E]">Following</span>
-            </span>
-            <span>
-              <strong className="text-white font-bold">
-                {isOwnProfile ? 8 : externalTrader!.followers}
-              </strong>{' '}
-              <span className="text-[#8A899E]">Followers</span>
-            </span>
+            </button>
+            {isOwnProfile ? (
+              <button
+                type="button"
+                onClick={() => setProfileSection('following')}
+                className="hover:opacity-80 transition-opacity"
+              >
+                <strong className="text-[#00D26A] font-bold">{activeCopyFollows.length}</strong>{' '}
+                <span className="text-[#8A899E]">Copying</span>
+              </button>
+            ) : (
+              <>
+                <span>
+                  <strong className="text-white font-bold">{externalTrader!.followers}</strong>{' '}
+                  <span className="text-[#8A899E]">Followers</span>
+                </span>
+                <span className="rounded-full bg-[#4F6BFF]/15 border border-[#4F6BFF]/30 px-2.5 py-0.5 text-xs font-bold text-[#6D85FF]">
+                  Min Copy: ${(externalTrader!.minCopyAmount ?? 100).toLocaleString()}
+                </span>
+              </>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-4 text-xs text-[#8A899E] pt-1">
@@ -418,7 +454,214 @@ export const FomoProfilePage: React.FC = () => {
           </div>
         </motion.button>
 
+        {/* Own Profile Section Switcher: Positions | Following & Copy Traders */}
+        {isOwnProfile && (
+          <div className="flex border-b border-white/[0.08]">
+            {(
+              [
+                { id: 'positions', label: `Positions (${positions.filter((p) => p.status === 'open').length})` },
+                { id: 'following', label: `Following & Copy (${totalFollowingCount})` },
+              ] as const
+            ).map((item) => {
+              const active = profileSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    triggerHaptic(6);
+                    setProfileSection(item.id);
+                  }}
+                  className={`relative flex-1 py-3 text-sm font-bold transition-colors ${
+                    active ? 'text-white' : 'text-[#76758A] hover:text-white/80'
+                  }`}
+                >
+                  {item.label}
+                  {active && (
+                    <motion.div
+                      layoutId="profile-section-underline"
+                      transition={SPRING_TAB}
+                      className="absolute bottom-0 left-3 right-3 h-[2.5px] rounded-full bg-[#4F6BFF]"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Following & Copy Traders View (Own Profile) */}
+        {isOwnProfile && profileSection === 'following' && (
+          <div className="space-y-5">
+            {fomoFollows.length === 0 ? (
+              <div className="rounded-2xl bg-[#0E0C1A] border border-white/[0.07] py-12 px-4 text-center space-y-3">
+                <Users className="w-8 h-8 text-[#4F6BFF] mx-auto opacity-80" />
+                <div className="text-sm font-bold text-white">You aren't following or copying any traders yet</div>
+                <p className="text-xs text-[#8A899E] max-w-xs mx-auto">
+                  Explore top traders on the Leaderboard and choose your copy-trade investment amount.
+                </p>
+                <button
+                  onClick={() => navigate('/leaderboard')}
+                  className="rounded-xl bg-[#4F6BFF] hover:bg-[#5E78FF] px-5 py-2 text-xs font-bold text-white"
+                >
+                  Explore Top Traders
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* Active Copy Traders */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#00D26A]">
+                      Active Copy Traders ({activeCopyFollows.length})
+                    </h2>
+                    <button
+                      onClick={() => navigate('/leaderboard')}
+                      className="text-xs font-bold text-[#6D85FF] hover:underline"
+                    >
+                      + Add Trader
+                    </button>
+                  </div>
+                  {activeCopyFollows.length === 0 ? (
+                    <div className="rounded-2xl bg-[#0E0C1A] border border-white/[0.06] p-4 text-xs text-[#8A899E]">
+                      No active copy allocations yet. Click <strong className="text-white">Start Copy</strong> on any followed trader below to allocate funds.
+                    </div>
+                  ) : (
+                    activeCopyFollows.map((item) => {
+                      const matchedTrader = traders.find(
+                        (t) => t.handle.toLowerCase() === item.traderHandle.toLowerCase()
+                      );
+                      return (
+                        <div
+                          key={item.id}
+                          onClick={() => navigate(`/trader/${item.traderHandle}`)}
+                          className="cursor-pointer rounded-2xl bg-[#0E0C1A] hover:bg-[#131124] border border-[#00D26A]/25 p-4 flex items-center justify-between gap-3 transition-colors"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              className={`w-11 h-11 rounded-full bg-gradient-to-br ${item.avatarBg} flex items-center justify-center text-xs font-extrabold text-white shrink-0 overflow-hidden`}
+                            >
+                              {item.avatarUrl ? (
+                                <img src={item.avatarUrl} alt={item.traderName} className="w-full h-full object-cover" />
+                              ) : (
+                                item.avatarText
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-sm font-extrabold text-white truncate flex items-center gap-1.5">
+                                <span>{item.traderName}</span>
+                                <span className="rounded-md bg-[#00D26A]/15 px-1.5 py-0.5 text-[10px] font-extrabold text-[#00D26A]">
+                                  ACTIVE COPY
+                                </span>
+                              </div>
+                              <div className="text-xs text-[#8A899E] mt-0.5">
+                                @{item.traderHandle} · Min ${item.minCopyAmount.toLocaleString()}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2.5 shrink-0">
+                            <div className="text-right">
+                              <div className="text-sm font-extrabold text-white tabular-nums">
+                                ${item.copyAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                              </div>
+                              <div
+                                className={`text-[11px] font-bold tabular-nums ${
+                                  item.pnl7d >= 0 ? 'text-[#00D26A]' : 'text-[#FF4D2E]'
+                                }`}
+                              >
+                                7d: {item.pnl7d >= 0 ? '+' : '-'}$
+                                {Math.abs(item.pnl7d).toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                              </div>
+                            </div>
+                            {matchedTrader && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setCopyTraderModalTarget(matchedTrader);
+                                }}
+                                className="rounded-xl bg-[#161426] hover:bg-[#1E1B33] border border-white/[0.1] px-3 py-1.5 text-xs font-bold text-white"
+                              >
+                                Manage
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Following Only */}
+                {followingOnlyList.length > 0 && (
+                  <div className="space-y-2.5">
+                    <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#8A899E]">
+                      Following ({followingOnlyList.length})
+                    </h2>
+                    {followingOnlyList.map((item) => {
+                      const matchedTrader = traders.find(
+                        (t) => t.handle.toLowerCase() === item.traderHandle.toLowerCase()
+                      );
+                      return (
+                        <div
+                          key={item.id}
+                          onClick={() => navigate(`/trader/${item.traderHandle}`)}
+                          className="cursor-pointer rounded-2xl bg-[#0E0C1A] hover:bg-[#131124] border border-white/[0.07] p-3.5 flex items-center justify-between gap-3 transition-colors"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              className={`w-10 h-10 rounded-full bg-gradient-to-br ${item.avatarBg} flex items-center justify-center text-xs font-extrabold text-white shrink-0 overflow-hidden`}
+                            >
+                              {item.avatarUrl ? (
+                                <img src={item.avatarUrl} alt={item.traderName} className="w-full h-full object-cover" />
+                              ) : (
+                                item.avatarText
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-sm font-bold text-white truncate">{item.traderName}</div>
+                              <div className="text-xs text-[#8A899E]">
+                                @{item.traderHandle} · Min ${item.minCopyAmount.toLocaleString()}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            {matchedTrader && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setCopyTraderModalTarget(matchedTrader);
+                                }}
+                                className="rounded-xl bg-[#4F6BFF] hover:bg-[#5E78FF] px-3 py-1.5 text-xs font-bold text-white"
+                              >
+                                Start Copy
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                followOrCopyTrader(item.traderHandle, { action: 'unfollow' });
+                              }}
+                              className="rounded-xl bg-white/[0.06] hover:bg-white/[0.12] px-2.5 py-1.5 text-xs font-bold text-[#B8B7CA]"
+                            >
+                              Unfollow
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
         {/* Positions Header + Open/Closed Toggle */}
+        {(!isOwnProfile || profileSection === 'positions') && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-extrabold text-white">
@@ -608,6 +851,7 @@ export const FomoProfilePage: React.FC = () => {
             </div>
           )}
         </div>
+        )}
       </div>
 
       <PositionSellSheet

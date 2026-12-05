@@ -157,7 +157,17 @@ def _safe_avatar_url(field) -> str | None:
         return None
 
 
-def _serialize_trader(t: FomoTrader, followed_ids: set[int]) -> dict:
+def _serialize_trader(t: FomoTrader, followed_map) -> dict:
+    if isinstance(followed_map, dict):
+        follow_obj = followed_map.get(t.id)
+        is_following = follow_obj is not None
+        is_copying = bool(follow_obj.is_copying) if follow_obj else False
+        copy_amount = float(follow_obj.copy_amount) if follow_obj else 0.0
+    else:
+        is_following = t.id in (followed_map or set())
+        is_copying = False
+        copy_amount = 0.0
+
     return {
         "id": t.id,
         "handle": t.handle,
@@ -170,6 +180,7 @@ def _serialize_trader(t: FomoTrader, followed_ids: set[int]) -> dict:
         "clan": t.clan.name if t.clan else None,
         "winRateMin": t.win_rate_min,
         "winRateMax": t.win_rate_max,
+        "minCopyAmount": float(t.min_copy_amount),
         "pnl24h": float(t.pnl_24h),
         "pnl7d": float(t.pnl_7d),
         "pnl30d": float(t.pnl_30d),
@@ -186,7 +197,9 @@ def _serialize_trader(t: FomoTrader, followed_ids: set[int]) -> dict:
         "topTradePct": float(t.top_trade_pct),
         "holdings": t.holdings or [],
         "positions": t.positions or [],
-        "isFollowing": t.id in followed_ids,
+        "isFollowing": is_following,
+        "isCopying": is_copying,
+        "copyAmount": copy_amount,
     }
 
 
@@ -310,13 +323,15 @@ def api_fomo_token_lookup(request):
 def api_fomo_traders(request):
     _ensure_seeded()
     profile = _get_profile(request)
-    followed_ids = set(
-        FomoTraderFollow.objects.filter(profile=profile).values_list("trader_id", flat=True)
-    ) if profile else set()
+    follow_map = (
+        {f.trader_id: f for f in FomoTraderFollow.objects.filter(profile=profile)}
+        if profile
+        else {}
+    )
     traders = FomoTrader.objects.select_related("clan").all()
     return JsonResponse({
         "ok": True,
-        "traders": [_serialize_trader(t, followed_ids) for t in traders],
+        "traders": [_serialize_trader(t, follow_map) for t in traders],
     })
 
 
@@ -327,32 +342,276 @@ def api_fomo_trader_detail(request, handle: str):
     if not trader:
         return JsonResponse({"ok": False, "error": "Trader not found"}, status=404)
     profile = _get_profile(request)
-    followed_ids = set(
-        FomoTraderFollow.objects.filter(profile=profile, trader=trader).values_list("trader_id", flat=True)
-    ) if profile else set()
-    return JsonResponse({"ok": True, "trader": _serialize_trader(trader, followed_ids)})
+    follow_map = (
+        {f.trader_id: f for f in FomoTraderFollow.objects.filter(profile=profile, trader=trader)}
+        if profile
+        else {}
+    )
+    return JsonResponse({"ok": True, "trader": _serialize_trader(trader, follow_map)})
 
 
 @require_POST
 def api_fomo_trader_follow(request, handle: str):
     profile = _get_profile(request)
     if not profile:
-        return JsonResponse({"ok": False, "error": "Sign in to follow traders"}, status=401)
-    trader = FomoTrader.objects.filter(handle__iexact=handle).first()
+        return JsonResponse({"ok": False, "error": "Sign in to follow or copy traders"}, status=401)
+    trader = FomoTrader.objects.select_related("clan").filter(handle__iexact=handle).first()
     if not trader:
         return JsonResponse({"ok": False, "error": "Trader not found"}, status=404)
 
-    existing = FomoTraderFollow.objects.filter(profile=profile, trader=trader).first()
-    if existing:
-        existing.delete()
-        trader.followers_count = max(0, trader.followers_count - 1)
-        trader.save(update_fields=["followers_count"])
-        return JsonResponse({"ok": True, "following": False, "followersCount": trader.followers_count})
+    body = _json_body(request)
+    raw_action = (body.get("action") or "").strip().lower()
+    raw_amount = body.get("copyAmount", body.get("amount"))
 
-    FomoTraderFollow.objects.create(profile=profile, trader=trader)
-    trader.followers_count += 1
-    trader.save(update_fields=["followers_count"])
-    return JsonResponse({"ok": True, "following": True, "followersCount": trader.followers_count})
+    # Infer action if not explicitly provided
+    if not raw_action:
+        if raw_amount is not None and str(raw_amount).strip() != "":
+            raw_action = "copy"
+        else:
+            raw_action = "toggle"
+
+    with db_tx.atomic():
+        prof = TraderProfile.objects.select_for_update().get(pk=profile.pk)
+        locked_trader = FomoTrader.objects.select_for_update().get(pk=trader.pk)
+        existing = FomoTraderFollow.objects.select_for_update().filter(
+            profile=prof, trader=locked_trader
+        ).first()
+
+        if raw_action == "toggle":
+            raw_action = "unfollow" if existing else "follow"
+
+        if raw_action == "unfollow":
+            refunded = Decimal("0.00")
+            if existing:
+                if existing.is_copying and existing.copy_amount > 0:
+                    refunded = existing.copy_amount
+                    prof.balance = (prof.balance + refunded).quantize(Decimal("0.01"))
+                    prof.save(update_fields=["balance"])
+                    Transaction.objects.create(
+                        profile=prof,
+                        kind=Transaction.KIND_COPY_RETURN,
+                        amount=refunded,
+                        note=f"Stopped copying & unfollowed {locked_trader.name} (@{locked_trader.handle})",
+                    )
+                existing.delete()
+                locked_trader.followers_count = max(0, locked_trader.followers_count - 1)
+                locked_trader.save(update_fields=["followers_count"])
+
+            if refunded > 0:
+                send_user_action_email(
+                    prof,
+                    subject=f"Copy Trade Stopped · {locked_trader.name}",
+                    title=f"Stopped Copying {locked_trader.name}",
+                    message=(
+                        f"You unfollowed {locked_trader.name} (@{locked_trader.handle}) and your "
+                        f"allocated copy-trade funds of ${refunded:,.2f} have been returned to your balance."
+                    ),
+                    badge="COPY TRADE STOPPED",
+                    tone="info",
+                    highlight_label="RETURNED TO BALANCE",
+                    highlight_value=f"+${refunded:,.2f}",
+                    details=[
+                        ("Trader", f"{locked_trader.name} (@{locked_trader.handle})"),
+                        ("Refunded Amount", f"${refunded:,.2f}"),
+                        ("Available Balance", f"${prof.balance:,.2f}"),
+                    ],
+                    cta_label="View Portfolio",
+                    cta_url="https://fomoasset.com/portfolio",
+                )
+
+            return JsonResponse({
+                "ok": True,
+                "following": False,
+                "isCopying": False,
+                "copyAmount": 0.0,
+                "followersCount": locked_trader.followers_count,
+                "tokensCash": float(prof.balance),
+                "perpsCash": float(prof.perps_balance),
+                "totalCash": float(prof.balance + prof.perps_balance),
+                "trader": _serialize_trader(locked_trader, {}),
+            })
+
+        if raw_action == "stop_copy":
+            refunded = Decimal("0.00")
+            if existing and existing.is_copying and existing.copy_amount > 0:
+                refunded = existing.copy_amount
+                prof.balance = (prof.balance + refunded).quantize(Decimal("0.01"))
+                prof.save(update_fields=["balance"])
+                existing.is_copying = False
+                existing.copy_amount = Decimal("0.00")
+                existing.save(update_fields=["is_copying", "copy_amount", "updated_at"])
+                Transaction.objects.create(
+                    profile=prof,
+                    kind=Transaction.KIND_COPY_RETURN,
+                    amount=refunded,
+                    note=f"Stopped copying {locked_trader.name} (@{locked_trader.handle})",
+                )
+            elif not existing:
+                existing = FomoTraderFollow.objects.create(
+                    profile=prof, trader=locked_trader, is_copying=False, copy_amount=Decimal("0.00")
+                )
+                locked_trader.followers_count += 1
+                locked_trader.save(update_fields=["followers_count"])
+
+            if refunded > 0:
+                send_user_action_email(
+                    prof,
+                    subject=f"Copy Trade Stopped · {locked_trader.name}",
+                    title=f"Stopped Copying {locked_trader.name}",
+                    message=(
+                        f"Your active copy trade with {locked_trader.name} (@{locked_trader.handle}) "
+                        f"has been stopped and ${refunded:,.2f} was returned to your balance. You are still following this trader."
+                    ),
+                    badge="COPY TRADE STOPPED",
+                    tone="info",
+                    highlight_label="RETURNED TO BALANCE",
+                    highlight_value=f"+${refunded:,.2f}",
+                    details=[
+                        ("Trader", f"{locked_trader.name} (@{locked_trader.handle})"),
+                        ("Refunded Amount", f"${refunded:,.2f}"),
+                        ("Available Balance", f"${prof.balance:,.2f}"),
+                    ],
+                    cta_label="View Portfolio",
+                    cta_url="https://fomoasset.com/portfolio",
+                )
+
+            return JsonResponse({
+                "ok": True,
+                "following": True,
+                "isCopying": False,
+                "copyAmount": 0.0,
+                "followersCount": locked_trader.followers_count,
+                "tokensCash": float(prof.balance),
+                "perpsCash": float(prof.perps_balance),
+                "totalCash": float(prof.balance + prof.perps_balance),
+                "trader": _serialize_trader(locked_trader, {locked_trader.id: existing}),
+            })
+
+        if raw_action == "follow":
+            if not existing:
+                existing = FomoTraderFollow.objects.create(
+                    profile=prof, trader=locked_trader, is_copying=False, copy_amount=Decimal("0.00")
+                )
+                locked_trader.followers_count += 1
+                locked_trader.save(update_fields=["followers_count"])
+            return JsonResponse({
+                "ok": True,
+                "following": True,
+                "isCopying": bool(existing.is_copying),
+                "copyAmount": float(existing.copy_amount),
+                "followersCount": locked_trader.followers_count,
+                "tokensCash": float(prof.balance),
+                "perpsCash": float(prof.perps_balance),
+                "totalCash": float(prof.balance + prof.perps_balance),
+                "trader": _serialize_trader(locked_trader, {locked_trader.id: existing}),
+            })
+
+        if raw_action == "copy":
+            try:
+                amount = Decimal(str(raw_amount)).quantize(Decimal("0.01"))
+            except (InvalidOperation, TypeError, ValueError):
+                return JsonResponse({"ok": False, "error": "Enter a valid copy trade amount"}, status=400)
+
+            min_amt = locked_trader.min_copy_amount or Decimal("100.00")
+            if amount < min_amt:
+                return JsonResponse(
+                    {
+                        "ok": False,
+                        "error": f"Minimum copy amount for {locked_trader.name} is ${min_amt:,.2f}.",
+                        "minCopyAmount": float(min_amt),
+                    },
+                    status=400,
+                )
+
+            prev_amt = existing.copy_amount if (existing and existing.is_copying) else Decimal("0.00")
+            delta = (amount - prev_amt).quantize(Decimal("0.01"))
+            available_total = (prof.balance + prof.perps_balance).quantize(Decimal("0.01"))
+
+            if delta > 0:
+                if available_total < delta:
+                    return JsonResponse(
+                        {
+                            "ok": False,
+                            "error": (
+                                f"Insufficient balance. You need ${delta:,.2f} available "
+                                f"(current balance: ${available_total:,.2f})."
+                            ),
+                        },
+                        status=400,
+                    )
+                if prof.balance >= delta:
+                    prof.balance = (prof.balance - delta).quantize(Decimal("0.01"))
+                else:
+                    rem = (delta - prof.balance).quantize(Decimal("0.01"))
+                    prof.balance = Decimal("0.00")
+                    prof.perps_balance = max(Decimal("0.00"), (prof.perps_balance - rem).quantize(Decimal("0.01")))
+                prof.save(update_fields=["balance", "perps_balance"])
+                Transaction.objects.create(
+                    profile=prof,
+                    kind=Transaction.KIND_COPY_ALLOCATE,
+                    amount=-delta,
+                    note=f"Copy trade allocation for {locked_trader.name} (@{locked_trader.handle})",
+                )
+            elif delta < 0:
+                refund = abs(delta)
+                prof.balance = (prof.balance + refund).quantize(Decimal("0.01"))
+                prof.save(update_fields=["balance"])
+                Transaction.objects.create(
+                    profile=prof,
+                    kind=Transaction.KIND_COPY_RETURN,
+                    amount=refund,
+                    note=f"Adjusted copy trade allocation for {locked_trader.name} (@{locked_trader.handle})",
+                )
+
+            if existing:
+                existing.is_copying = True
+                existing.copy_amount = amount
+                existing.save(update_fields=["is_copying", "copy_amount", "updated_at"])
+            else:
+                existing = FomoTraderFollow.objects.create(
+                    profile=prof,
+                    trader=locked_trader,
+                    is_copying=True,
+                    copy_amount=amount,
+                )
+                locked_trader.followers_count += 1
+                locked_trader.save(update_fields=["followers_count"])
+
+            send_user_action_email(
+                prof,
+                subject=f"Copy Trade Active · {locked_trader.name} (${amount:,.2f})",
+                title=f"Now Copying {locked_trader.name}",
+                message=(
+                    f"You are now following and copying {locked_trader.name} (@{locked_trader.handle}) "
+                    f"with an active copy-trade investment of ${amount:,.2f}. You will receive instant email alerts whenever new copy trades are executed."
+                ),
+                badge="COPY TRADE ACTIVE",
+                tone="success",
+                highlight_label="COPY INVESTMENT",
+                highlight_value=f"${amount:,.2f}",
+                details=[
+                    ("Copy Trader", f"{locked_trader.name} (@{locked_trader.handle})"),
+                    ("Allocated Amount", f"${amount:,.2f}"),
+                    ("Trader Minimum", f"${min_amt:,.2f}"),
+                    ("Remaining Balance", f"${(prof.balance + prof.perps_balance):,.2f}"),
+                ],
+                cta_label="View Copy Traders",
+                cta_url="https://fomoasset.com/profile",
+            )
+
+            return JsonResponse({
+                "ok": True,
+                "following": True,
+                "isCopying": True,
+                "copyAmount": float(existing.copy_amount),
+                "followersCount": locked_trader.followers_count,
+                "tokensCash": float(prof.balance),
+                "perpsCash": float(prof.perps_balance),
+                "totalCash": float(prof.balance + prof.perps_balance),
+                "trader": _serialize_trader(locked_trader, {locked_trader.id: existing}),
+            })
+
+    return JsonResponse({"ok": False, "error": "Unsupported action"}, status=400)
 
 
 @require_http_methods(["GET", "POST"])
@@ -576,7 +835,42 @@ def api_fomo_portfolio(request):
         }
         for c in profile.cashouts.all()[:50]
     ]
+    fomo_follows_qs = list(
+        FomoTraderFollow.objects.select_related("trader").filter(profile=profile)
+    )
+    fomo_follows = [
+        {
+            "id": f.id,
+            "traderId": f.trader_id,
+            "traderName": f.trader.name,
+            "traderHandle": f.trader.handle,
+            "avatarUrl": _safe_avatar_url(f.trader.avatar),
+            "avatarBg": f.trader.avatar_bg,
+            "avatarText": f.trader.avatar_text,
+            "badge": f.trader.badge,
+            "pnl24h": float(f.trader.pnl_24h),
+            "pnl7d": float(f.trader.pnl_7d),
+            "pnl30d": float(f.trader.pnl_30d),
+            "minCopyAmount": float(f.trader.min_copy_amount),
+            "isCopying": bool(f.is_copying),
+            "copyAmount": float(f.copy_amount),
+            "startedAt": _time_ago(f.updated_at or f.created_at),
+        }
+        for f in fomo_follows_qs
+    ]
     copy_subs = [
+        {
+            "id": f.id,
+            "traderName": f.trader.name,
+            "traderHandle": f.trader.handle,
+            "allocatedAmount": float(f.copy_amount),
+            "totalPnl": 0.0,
+            "isActive": True,
+            "startedAt": _time_ago(f.updated_at or f.created_at),
+        }
+        for f in fomo_follows_qs
+        if f.is_copying and f.copy_amount > 0
+    ] + [
         {
             "id": sub.id,
             "traderName": sub.trader.name,
@@ -624,6 +918,7 @@ def api_fomo_portfolio(request):
         },
         "positions": positions,
         "copyTrades": copy_subs,
+        "fomoFollows": fomo_follows,
         "deposits": deposits,
         "cashouts": cashouts,
         "transactions": txs,

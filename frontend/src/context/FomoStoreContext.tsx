@@ -68,6 +68,24 @@ export interface CopyTradeItem {
   startedAt: string;
 }
 
+export interface FomoFollowItem {
+  id: number;
+  traderId: number;
+  traderName: string;
+  traderHandle: string;
+  avatarUrl?: string | null;
+  avatarBg: string;
+  avatarText: string;
+  badge?: string;
+  pnl24h: number;
+  pnl7d: number;
+  pnl30d: number;
+  minCopyAmount: number;
+  isCopying: boolean;
+  copyAmount: number;
+  startedAt: string;
+}
+
 export interface CashoutRecord {
   id: number;
   reference: string;
@@ -127,7 +145,14 @@ interface FomoStoreContextType {
   toggleWatchlist: (symbol: string) => void;
   clearWatchlist: () => void;
   following: string[];
+  fomoFollows: FomoFollowItem[];
   toggleFollow: (handle: string) => void;
+  followOrCopyTrader: (
+    handle: string,
+    options: { action: 'copy' | 'stop_copy' | 'follow' | 'unfollow'; copyAmount?: number }
+  ) => Promise<{ ok: boolean; error?: string }>;
+  copyTraderModalTarget: FomoTrader | null;
+  setCopyTraderModalTarget: (trader: FomoTrader | null) => void;
   createClan: (payload: { name: string; tag: string; description: string; avatarBg: string }) => Promise<FomoClan | null>;
   joinClan: (slug: string) => Promise<void>;
   publishThesis: (symbol: string, content: string) => Promise<boolean>;
@@ -219,7 +244,9 @@ export const FomoStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [feed, setFeed] = useState<FomoFeedItem[]>(INITIAL_FEED);
 
   const [watchlist, setWatchlist] = useState<string[]>(['BTC', 'SOL', 'ETH']);
-  const [following, setFollowing] = useState<string[]>(['Mudo9453', 'fxcxc', 'svntseven']);
+  const [following, setFollowing] = useState<string[]>([]);
+  const [fomoFollows, setFomoFollows] = useState<FomoFollowItem[]>([]);
+  const [copyTraderModalTarget, setCopyTraderModalTarget] = useState<FomoTrader | null>(null);
   const [selectedChains, setSelectedChains] = useState<string[]>(['All chains']);
   const [recentSearches, setRecentSearches] = useState<string[]>(['BTC', 'SOL-PERP', 'NVDA-PERP']);
   const [likedPosts, setLikedPosts] = useState<string[]>([]);
@@ -311,7 +338,7 @@ export const FomoStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (trRes.ok && trRes.traders.length) {
         setTraders(trRes.traders);
         const followed = trRes.traders.filter((t) => t.isFollowing).map((t) => t.handle);
-        if (followed.length) setFollowing(followed);
+        setFollowing(followed);
       }
       if (clRes.ok && clRes.clans.length) {
         setClans(clRes.clans);
@@ -329,6 +356,7 @@ export const FomoStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (Array.isArray(pfRes.watchlist)) setWatchlist(pfRes.watchlist);
         if (Array.isArray(pfRes.positions)) setPositions(pfRes.positions);
         if (Array.isArray(pfRes.copyTrades)) setCopyTrades(pfRes.copyTrades);
+        if (Array.isArray(pfRes.fomoFollows)) setFomoFollows(pfRes.fomoFollows);
         if (Array.isArray(pfRes.deposits)) setDeposits(pfRes.deposits);
         if (Array.isArray(pfRes.cashouts)) setCashouts(pfRes.cashouts);
         if (Array.isArray(pfRes.transactions)) setTransactions(pfRes.transactions);
@@ -379,21 +407,79 @@ export const FomoStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   }, [isAuthenticated, showToast]);
 
-  const toggleFollow = useCallback(
-    async (handle: string) => {
+  const followOrCopyTrader = useCallback(
+    async (
+      handle: string,
+      options: { action: 'copy' | 'stop_copy' | 'follow' | 'unfollow'; copyAmount?: number }
+    ): Promise<{ ok: boolean; error?: string }> => {
+      if (!isAuthenticated) {
+        showToast('Sign in to follow or copy traders');
+        return { ok: false, error: 'Sign in required' };
+      }
       triggerHaptic(10);
-      setFollowing((prev) => {
-        const exists = prev.includes(handle);
-        showToast(exists ? `Unfollowed @${handle}` : `Following @${handle}`);
-        return exists ? prev.filter((h) => h !== handle) : [...prev, handle];
-      });
-      if (isAuthenticated) {
-        apiRequest(`/api/fomo/traders/${encodeURIComponent(handle)}/follow/`, {
-          method: 'POST',
-        }).catch(() => {});
+      try {
+        const res = await apiRequest<any>(
+          `/api/fomo/traders/${encodeURIComponent(handle)}/follow/`,
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              action: options.action,
+              ...(options.copyAmount !== undefined ? { copyAmount: options.copyAmount } : {}),
+            }),
+          }
+        );
+        if (res.ok) {
+          if (typeof res.tokensCash === 'number') setTokensCash(res.tokensCash);
+          if (typeof res.perpsCash === 'number') setPerpsCash(res.perpsCash);
+          if (typeof res.totalCash === 'number') updateBalance(res.totalCash);
+          if (res.trader) {
+            setTraders((prev) =>
+              prev.map((t) =>
+                t.handle.toLowerCase() === handle.toLowerCase() ? { ...t, ...res.trader } : t
+              )
+            );
+          }
+          setFollowing((prev) => {
+            if (res.following) {
+              return prev.includes(handle) ? prev : [...prev, handle];
+            }
+            return prev.filter((h) => h.toLowerCase() !== handle.toLowerCase());
+          });
+          await refreshBackendData();
+          if (options.action === 'copy') {
+            showToast(`Copying @${handle} with $${Number(res.copyAmount || 0).toLocaleString()}`);
+          } else if (options.action === 'stop_copy') {
+            showToast(`Stopped copying @${handle} · funds returned`);
+          } else if (options.action === 'unfollow') {
+            showToast(`Unfollowed @${handle}`);
+          } else {
+            showToast(`Following @${handle}`);
+          }
+          return { ok: true };
+        }
+        return { ok: false, error: res.error || 'Action failed' };
+      } catch (err: any) {
+        const msg = err?.message || 'Action failed';
+        showToast(msg);
+        return { ok: false, error: msg };
       }
     },
-    [isAuthenticated, showToast]
+    [isAuthenticated, updateBalance, refreshBackendData, showToast]
+  );
+
+  const toggleFollow = useCallback(
+    async (handle: string) => {
+      const target = traders.find((t) => t.handle.toLowerCase() === handle.toLowerCase());
+      if (target) {
+        setCopyTraderModalTarget(target);
+        return;
+      }
+      triggerHaptic(10);
+      await followOrCopyTrader(handle, {
+        action: following.includes(handle) ? 'unfollow' : 'follow',
+      });
+    },
+    [traders, following, followOrCopyTrader]
   );
 
   const createClan = useCallback(
@@ -883,7 +969,11 @@ export const FomoStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         toggleWatchlist,
         clearWatchlist,
         following,
+        fomoFollows,
         toggleFollow,
+        followOrCopyTrader,
+        copyTraderModalTarget,
+        setCopyTraderModalTarget,
         createClan,
         joinClan,
         publishThesis,

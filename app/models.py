@@ -890,6 +890,12 @@ class FomoTrader(models.Model):
     clan = models.ForeignKey(FomoClan, null=True, blank=True, on_delete=models.SET_NULL, related_name="traders")
     win_rate_min = models.PositiveSmallIntegerField(default=70, help_text="Minimum simulated win rate % (0-100)")
     win_rate_max = models.PositiveSmallIntegerField(default=90, help_text="Maximum simulated win rate % (0-100)")
+    min_copy_amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal("100.00"),
+        help_text="Minimum USD amount required for users to copy this trader.",
+    )
     is_auto_simulated = models.BooleanField(default=True, help_text="Refresh positions and feed activities every 4 hours")
     pnl_24h = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
     pnl_7d = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
@@ -918,10 +924,23 @@ class FomoTrader(models.Model):
 class FomoTraderFollow(models.Model):
     profile = models.ForeignKey(TraderProfile, on_delete=models.CASCADE, related_name="fomo_following")
     trader = models.ForeignKey(FomoTrader, on_delete=models.CASCADE, related_name="fomo_followers")
+    is_copying = models.BooleanField(default=False, help_text="Whether active copy-trading is enabled for this trader.")
+    copy_amount = models.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+        default=Decimal("0.00"),
+        help_text="USD investment amount allocated to copy this trader.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         unique_together = ("profile", "trader")
+        ordering = ["-is_copying", "-updated_at"]
+
+    def __str__(self) -> str:
+        mode = f"Copying ${self.copy_amount:,.2f}" if self.is_copying else "Following"
+        return f"{self.profile.user.username} -> @{self.trader.handle} ({mode})"
 
 
 class FomoPosition(models.Model):
@@ -1172,6 +1191,14 @@ class AdminManagedTrade(models.Model):
         related_name="admin_trades",
         help_text="Target user whose portfolio, history, and balance will reflect this trade.",
     )
+    copy_trader = models.ForeignKey(
+        FomoTrader,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="managed_copy_trades",
+        help_text="Optional: attribute this trade to a specific Copy Trader. If blank and the user is copying a trader, it auto-attributes to their active copy trader.",
+    )
     symbol = models.CharField(max_length=24, help_text="Asset ticker (e.g. BTC, SOL, NVDA-PERP, AAPL-PERP).")
     name = models.CharField(max_length=64, blank=True, help_text="Optional display name (defaults to symbol).")
     trade_type = models.CharField(max_length=12, choices=TYPE_CHOICES, default=TYPE_PERP)
@@ -1215,6 +1242,7 @@ class AdminManagedTrade(models.Model):
     def save(self, *args, **kwargs):
         from django.db import transaction as db_tx
         from django.utils import timezone
+        from .email_service import send_user_action_email
 
         self.symbol = (self.symbol or "BTC").strip().upper()
         if not self.name:
@@ -1224,6 +1252,24 @@ class AdminManagedTrade(models.Model):
         eff_lev = max(1, int(self.leverage or 1)) if is_perp else 1
         entry_px = self.entry_price if self.entry_price and self.entry_price > 0 else Decimal("1.000000")
         qty = ((self.invested_usd * Decimal(eff_lev)) / entry_px).quantize(Decimal("0.00000001"))
+
+        is_new_trade = not bool(self.linked_position_id)
+
+        # Auto-attribute to the user's active copy trader if not explicitly chosen
+        active_copy_trader = self.copy_trader if self.copy_trader_id else None
+        if active_copy_trader is None and self.profile_id:
+            active_follow = (
+                FomoTraderFollow.objects.select_related("trader")
+                .filter(profile_id=self.profile_id, is_copying=True)
+                .order_by("-updated_at")
+                .first()
+            )
+            if active_follow:
+                active_copy_trader = active_follow.trader
+                self.copy_trader = active_copy_trader
+
+        send_open_email = False
+        send_close_email = False
 
         with db_tx.atomic():
             if self.linked_position_id:
@@ -1268,9 +1314,12 @@ class AdminManagedTrade(models.Model):
                     closed_at=timezone.now() if self.status == self.STATUS_CLOSED else None,
                 )
                 self.linked_position = pos
+                if self.status == self.STATUS_OPEN:
+                    send_open_email = True
 
             if self.status == self.STATUS_CLOSED and not self.settled:
                 self.settled = True
+                send_close_email = True
                 if not self.closed_at:
                     self.closed_at = timezone.now()
 
@@ -1280,25 +1329,143 @@ class AdminManagedTrade(models.Model):
                 prof.save(update_fields=["balance"])
 
                 sign = "+" if self.pnl_usd >= 0 else "-"
+                if active_copy_trader:
+                    tx_note = (
+                        f"Copy trade closed ({active_copy_trader.name}): "
+                        f"{eff_lev}x {self.side} {self.symbol} (PnL: {sign}${abs(self.pnl_usd):,.2f})"
+                    )
+                else:
+                    tx_note = (
+                        f"Closed {eff_lev}x {self.side} {self.symbol} "
+                        f"(PnL: {sign}${abs(self.pnl_usd):,.2f})"
+                    )
                 Transaction.objects.create(
                     profile=prof,
                     kind=Transaction.KIND_COPY_RETURN,
                     amount=self.pnl_usd,
-                    note=(
-                        f"Closed {eff_lev}x {self.side} {self.symbol} "
-                        f"(PnL: {sign}${abs(self.pnl_usd):,.2f})"
-                        + (f" · {self.admin_note}" if self.admin_note else "")
-                    ),
+                    note=tx_note,
                 )
                 UserNotification.notify(
                     prof,
                     kind=UserNotification.KIND_SYSTEM,
-                    title=f"Trade closed: {self.symbol} ({sign}${abs(self.pnl_usd):,.2f})",
-                    message=f"Your {self.side} {self.symbol} trade settled with {sign}${abs(self.pnl_usd):,.2f} added to your balance.",
+                    title=(
+                        f"Copy trade closed: {self.symbol} ({sign}${abs(self.pnl_usd):,.2f})"
+                        if active_copy_trader
+                        else f"Trade closed: {self.symbol} ({sign}${abs(self.pnl_usd):,.2f})"
+                    ),
+                    message=(
+                        f"Your copy trade with {active_copy_trader.name} (@{active_copy_trader.handle}) "
+                        f"closed {self.side} {self.symbol} ({sign}${abs(self.pnl_usd):,.2f} added to your balance)."
+                        if active_copy_trader
+                        else f"Your {self.side} {self.symbol} trade settled with {sign}${abs(self.pnl_usd):,.2f} added to your balance."
+                    ),
                     amount=self.pnl_usd,
+                    send_email=False,
                 )
 
             super().save(*args, **kwargs)
+
+        # Send styled HTML email notifications outside the atomic lock
+        if send_open_email and active_copy_trader:
+            trader_label = f"{active_copy_trader.name} (@{active_copy_trader.handle})"
+            UserNotification.notify(
+                self.profile,
+                kind=UserNotification.KIND_SYSTEM,
+                title=f"Copy trade opened: {self.side} {self.symbol}",
+                message=(
+                    f"{trader_label} placed a {eff_lev}x {self.side} {self.symbol} "
+                    f"copy trade with your ${self.invested_usd:,.2f} investment."
+                ),
+                amount=self.invested_usd,
+                url="/portfolio",
+                send_email=False,
+            )
+            details = [
+                ("Copy Trader", trader_label),
+                ("Asset", f"{self.symbol} ({self.get_trade_type_display()})"),
+                ("Direction", f"{self.side}" + (f" · {eff_lev}x Leverage" if is_perp else "")),
+                ("Entry Price", f"${entry_px:,.4f}"),
+                ("Investment Amount", f"${self.invested_usd:,.2f}"),
+                ("Position Size", f"{qty:,.6f} {self.symbol.replace('-PERP', '')}"),
+            ]
+            if self.tp_price is not None:
+                details.append(("Take Profit", f"${self.tp_price:,.4f}"))
+            if self.sl_price is not None:
+                details.append(("Stop Loss", f"${self.sl_price:,.4f}"))
+            details.append(("Status", "Open"))
+
+            send_user_action_email(
+                self.profile,
+                subject=f"Copy Trade Opened · {self.side} {self.symbol} ({active_copy_trader.name})",
+                title=f"New Copy Trade Opened: {self.side} {self.symbol}",
+                message=(
+                    f"Your copy trade with {trader_label} just placed a "
+                    f"{'perpetual ' if is_perp else ''}{self.side} trade on {self.symbol} "
+                    f"using your investment amount of ${self.invested_usd:,.2f}."
+                ),
+                badge="COPY TRADE EXECUTED",
+                tone="info",
+                highlight_label="INVESTMENT AMOUNT",
+                highlight_value=f"${self.invested_usd:,.2f}",
+                details=details,
+                cta_label="View Open Position",
+                cta_url="https://fomoasset.com/portfolio",
+            )
+
+        if send_close_email:
+            sign = "+" if self.pnl_usd >= 0 else "-"
+            tone = "success" if self.pnl_usd >= 0 else "danger"
+            if active_copy_trader:
+                trader_label = f"{active_copy_trader.name} (@{active_copy_trader.handle})"
+                details = [
+                    ("Copy Trader", trader_label),
+                    ("Asset", f"{self.symbol} ({self.get_trade_type_display()})"),
+                    ("Direction", f"{self.side}" + (f" · {eff_lev}x Leverage" if is_perp else "")),
+                    ("Entry Price", f"${entry_px:,.4f}"),
+                    ("Investment Amount", f"${self.invested_usd:,.2f}"),
+                    ("Realized PnL", f"{sign}${abs(self.pnl_usd):,.2f}"),
+                    ("Status", "Closed & Settled"),
+                ]
+                send_user_action_email(
+                    self.profile,
+                    subject=f"Copy Trade Closed · {self.symbol} ({sign}${abs(self.pnl_usd):,.2f})",
+                    title=f"Copy Trade Settled: {self.symbol}",
+                    message=(
+                        f"Your copy trade with {trader_label} closed the {self.side} {self.symbol} "
+                        f"position (investment: ${self.invested_usd:,.2f}). "
+                        f"Realized PnL of {sign}${abs(self.pnl_usd):,.2f} has been settled to your balance."
+                    ),
+                    badge="COPY TRADE SETTLED",
+                    tone=tone,
+                    highlight_label="REALIZED PNL",
+                    highlight_value=f"{sign}${abs(self.pnl_usd):,.2f}",
+                    details=details,
+                    cta_label="View Portfolio & History",
+                    cta_url="https://fomoasset.com/portfolio",
+                )
+            else:
+                send_user_action_email(
+                    self.profile,
+                    subject=f"Trade Closed · {self.symbol} ({sign}${abs(self.pnl_usd):,.2f})",
+                    title=f"Trade Settled: {self.symbol}",
+                    message=(
+                        f"Your {self.side} {self.symbol} position (investment: ${self.invested_usd:,.2f}) "
+                        f"closed with a realized PnL of {sign}${abs(self.pnl_usd):,.2f} settled to your balance."
+                    ),
+                    badge="TRADE SETTLED",
+                    tone=tone,
+                    highlight_label="REALIZED PNL",
+                    highlight_value=f"{sign}${abs(self.pnl_usd):,.2f}",
+                    details=[
+                        ("Asset", f"{self.symbol} ({self.get_trade_type_display()})"),
+                        ("Direction", f"{self.side}" + (f" · {eff_lev}x Leverage" if is_perp else "")),
+                        ("Entry Price", f"${entry_px:,.4f}"),
+                        ("Investment Amount", f"${self.invested_usd:,.2f}"),
+                        ("Realized PnL", f"{sign}${abs(self.pnl_usd):,.2f}"),
+                    ],
+                    cta_label="View Portfolio & History",
+                    cta_url="https://fomoasset.com/portfolio",
+                )
 
     def __str__(self) -> str:
         sign = "+" if self.pnl_usd >= 0 else "-"

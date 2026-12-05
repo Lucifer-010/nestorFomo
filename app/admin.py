@@ -24,6 +24,7 @@ from .models import (
     FomoFeedPost,
     FomoPosition,
     FomoTrader,
+    FomoTraderFollow,
     LiveChatMessage,
     LiveChatSession,
     MiningPlan,
@@ -598,6 +599,7 @@ class FomoTraderAdmin(admin.ModelAdmin):
         "name",
         "handle",
         "clan",
+        "min_copy_amount",
         "win_rate_min",
         "win_rate_max",
         "is_auto_simulated",
@@ -606,7 +608,7 @@ class FomoTraderAdmin(admin.ModelAdmin):
         "followers_count",
         "trades_count",
     )
-    list_editable = ("win_rate_min", "win_rate_max", "is_auto_simulated")
+    list_editable = ("min_copy_amount", "win_rate_min", "win_rate_max", "is_auto_simulated")
     list_filter = ("clan", "is_auto_simulated", "top_token")
     search_fields = ("name", "handle", "bio", "top_token")
     list_per_page = 30
@@ -615,9 +617,9 @@ class FomoTraderAdmin(admin.ModelAdmin):
         ("Identity & Profile Picture", {
             "fields": ("name", "handle", "bio", "avatar", "avatar_bg", "avatar_text", "badge", "clan"),
         }),
-        ("Auto-Simulation & Win Rate (Customizable 70–90% default)", {
-            "fields": ("is_auto_simulated", "win_rate_min", "win_rate_max"),
-            "description": "Every 4 hours, simulated trades & feed activities refresh using a random win rate between Min % and Max %, including realistic losses.",
+        ("Copy Trading Limits & Auto-Simulation", {
+            "fields": ("min_copy_amount", "is_auto_simulated", "win_rate_min", "win_rate_max"),
+            "description": "Set each trader's minimum copy-trade investment amount (USD) and 4-hour simulated win rate bounds.",
         }),
         ("Performance Metrics", {
             "fields": ("pnl_24h", "pnl_7d", "pnl_30d", "portfolio_value", "total_cash", "followers_count", "following_count", "avg_hold", "trades_count", "joined_label", "top_token", "top_trade_pnl", "top_trade_pct", "holdings", "positions"),
@@ -650,6 +652,16 @@ class FomoTraderAdmin(admin.ModelAdmin):
         )
 
 
+@admin.register(FomoTraderFollow)
+class FomoTraderFollowAdmin(admin.ModelAdmin):
+    list_display = ("profile", "trader", "is_copying", "copy_amount", "updated_at", "created_at")
+    list_filter = ("is_copying", "trader", "created_at")
+    search_fields = ("profile__user__username", "profile__user__email", "trader__name", "trader__handle")
+    autocomplete_fields = ("profile", "trader")
+    readonly_fields = ("created_at", "updated_at")
+    list_per_page = 30
+
+
 @admin.register(FomoFeedPost)
 class FomoFeedPostAdmin(admin.ModelAdmin):
     list_display = ("author_name", "post_type", "symbol", "pinned", "likes_count", "created_at")
@@ -672,6 +684,7 @@ class RewardClaimAdmin(admin.ModelAdmin):
 class AdminManagedTradeAdmin(admin.ModelAdmin):
     list_display = (
         "profile",
+        "copy_trader",
         "symbol",
         "trade_type",
         "side",
@@ -683,16 +696,16 @@ class AdminManagedTradeAdmin(admin.ModelAdmin):
         "settled",
         "created_at",
     )
-    list_filter = ("status", "settled", "trade_type", "side", "created_at")
-    search_fields = ("profile__user__username", "profile__user__email", "symbol", "name", "admin_note")
-    autocomplete_fields = ("profile",)
+    list_filter = ("status", "settled", "trade_type", "side", "copy_trader", "created_at")
+    search_fields = ("profile__user__username", "profile__user__email", "copy_trader__name", "copy_trader__handle", "symbol", "name", "admin_note")
+    autocomplete_fields = ("profile", "copy_trader")
     readonly_fields = ("settled", "linked_position", "created_at", "closed_at")
     date_hierarchy = "created_at"
     actions = ("close_and_settle_trades",)
     fieldsets = (
-        ("Target User & Instrument", {
-            "fields": ("profile", "symbol", "name", "trade_type", "side", "leverage"),
-            "description": "Book an open or closed trade directly into a user's Portfolio and History.",
+        ("Target User, Copy Trader & Instrument", {
+            "fields": ("profile", "copy_trader", "symbol", "name", "trade_type", "side", "leverage"),
+            "description": "Book an open or closed trade into a user's Portfolio & History. If Copy Trader is chosen (or auto-matched to a trader they are copying), the user receives a styled Copy Trade email with the trade info and their investment amount (without mentioning administrator).",
         }),
         ("Position Sizing, Entry & TP/SL", {
             "fields": ("invested_usd", "entry_price", "tp_price", "sl_price"),
@@ -859,7 +872,8 @@ ADMIN_MODEL_DESCRIPTIONS = {
     "FomoPosition": "Inspect all user Spot holdings, Perpetual Futures (with TP/SL), and Stock Options.",
     "AdminManagedTrade": "Book custom trades for any user with PnL & TP/SL; closing automatically adds PnL to user balance and syncs Portfolio & History.",
     "FomoFeedPost": "Moderate or pin social feed posts, market recaps, theses, and simulated trader activities.",
-    "FomoTrader": "Upload copytrader avatars, tune 4-hour 70–90% win-rate simulation, or trigger an instant refresh.",
+    "FomoTrader": "Set per-trader minimum copy amounts, upload avatars, tune 4-hour win-rate simulation, or trigger an instant refresh.",
+    "FomoTraderFollow": "View and manage users' followed traders and active copy-trading allocations.",
     "FomoClan": "Manage trading clans, tags, member rosters, and weekly volume metrics.",
     "CopyTrader": "Configure legacy copy-trading leaders, win rates, and monthly ROI metrics.",
     "CopySubscription": "View active user copy-trading allocations and cumulative PnL.",
@@ -899,7 +913,7 @@ ADMIN_CATEGORIES = [
         "copytraders_clans",
         "Copy Traders, Clans & 4-Hour Simulation",
         "Upload copytrader profile pictures, customize 70–90% win-rate simulation bounds, trigger immediate refreshes, and manage Clans.",
-        ["FomoTrader", "FomoClan", "CopyTrader", "CopySubscription", "CopyTrade"],
+        ["FomoTrader", "FomoTraderFollow", "FomoClan", "CopyTrader", "CopySubscription", "CopyTrade"],
     ),
     (
         "plans_rewards",

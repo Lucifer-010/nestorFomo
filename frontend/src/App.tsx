@@ -1,5 +1,5 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useEffect, useLayoutEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { FomoStoreProvider } from './context/FomoStoreContext';
@@ -41,12 +41,43 @@ const RootRoute: React.FC = () => {
   );
 };
 
+const ScrollToTop: React.FC = () => {
+  const { pathname, search } = useLocation();
+
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    const reset = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      document.querySelectorAll('main').forEach((el) => {
+        el.scrollTop = 0;
+      });
+    };
+    reset();
+    const raf = window.requestAnimationFrame(reset);
+    const t1 = window.setTimeout(reset, 60);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(t1);
+    };
+  }, [pathname, search]);
+
+  return null;
+};
+
 export const App: React.FC = () => {
   return (
     <ThemeProvider>
       <AuthProvider>
         <FomoStoreProvider>
           <BrowserRouter>
+            <ScrollToTop />
             <Routes>
               {/* Public Landing & Full-bleed Auth / Onboarding Flows */}
               <Route path="/" element={<RootRoute />} />

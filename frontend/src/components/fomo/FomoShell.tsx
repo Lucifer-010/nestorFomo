@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -21,6 +21,7 @@ import { SPRING_SNAPPY, SPRING_TAB, triggerHaptic } from '../../lib/physics';
 import { CashSheet } from './CashSheet';
 import { WalletConnectModal } from './WalletConnectModal';
 import { TradeReplayModal } from './TradeReplayModal';
+import { CopyTraderModal } from './CopyTraderModal';
 
 interface FomoShellProps {
   children: React.ReactNode;
@@ -30,7 +31,22 @@ interface FomoShellProps {
 export const FomoShell: React.FC<FomoShellProps> = ({ children, hideMobileDock = false }) => {
   const location = useLocation();
   const navigate = useNavigate();
+  const mainRef = useRef<HTMLElement>(null);
   const { user } = useAuth();
+
+  useEffect(() => {
+    const resetScroll = () => {
+      if (mainRef.current) {
+        mainRef.current.scrollTop = 0;
+      }
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    };
+    resetScroll();
+    const raf = window.requestAnimationFrame(resetScroll);
+    return () => window.cancelAnimationFrame(raf);
+  }, [location.pathname, location.search]);
   const {
     portfolioValue,
     totalPnl24h,
@@ -46,7 +62,7 @@ export const FomoShell: React.FC<FomoShellProps> = ({ children, hideMobileDock =
     { id: 'home', label: 'Home', path: '/dashboard', icon: Home },
     { id: 'search', label: 'Search', path: '/search', icon: Search },
     { id: 'feed', label: 'Feed', path: '/feed', icon: FomoLogoMark, isBrand: true },
-    { id: 'leaderboard', label: 'Leaderboard', path: '/leaderboard', icon: Users },
+    { id: 'leaderboard', label: 'Copy Trade', path: '/leaderboard', icon: Users },
     { id: 'profile', label: 'Profile', path: '/profile', icon: null, isProfile: true },
   ];
 
@@ -276,7 +292,7 @@ export const FomoShell: React.FC<FomoShellProps> = ({ children, hideMobileDock =
         </aside>
 
         {/* ================= CENTER MAIN CONTENT COLUMN (DEDICATED SCROLL PANE) ================= */}
-        <main className="flex-1 min-w-0 pb-28 lg:pb-10 lg:h-screen lg:overflow-y-auto">
+        <main ref={mainRef} className="flex-1 min-w-0 pb-28 lg:pb-10 lg:h-screen lg:overflow-y-auto">
           <div className="mx-auto w-full max-w-3xl">{children}</div>
         </main>
 
@@ -455,6 +471,7 @@ export const FomoShell: React.FC<FomoShellProps> = ({ children, hideMobileDock =
       <CashSheet />
       <WalletConnectModal />
       <TradeReplayModal />
+      <CopyTraderModal />
     </div>
   );
 };

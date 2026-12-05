@@ -21,7 +21,7 @@ const CLAN_GRADIENTS = [
 export const FomoLeaderboardPage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { traders, clans, following, totalPnl24h, createClan, joinClan, showToast } = useFomoStore();
+  const { traders, clans, following, totalPnl24h, createClan, joinClan, showToast, setCopyTraderModalTarget } = useFomoStore();
 
   const [tab, setTab] = useState<'friends' | 'leaderboard'>('leaderboard');
   const [tf, setTf] = useState<(typeof TIMEFRAMES)[number]>('7d');
@@ -64,11 +64,11 @@ export const FomoLeaderboardPage: React.FC = () => {
 
   return (
     <div className="px-4 sm:px-6 pt-4 pb-10 space-y-5">
-      {/* Top Tabs: Friends (5) | Leaderboard (exact match to screenshot 357) */}
+      {/* Top Tabs: Following & Copy (N) | Leaderboard */}
       <div className="flex border-b border-white/[0.08]">
         {(
           [
-            { id: 'friends', label: `Friends (${following.length})` },
+            { id: 'friends', label: `Following & Copy (${following.length})` },
             { id: 'leaderboard', label: 'Leaderboard' },
           ] as const
         ).map((item) => {
@@ -224,68 +224,118 @@ export const FomoLeaderboardPage: React.FC = () => {
       </div>
 
       {/* Ranked Trader List */}
-      <div className="space-y-1">
-        {sortedTraders.map((t, idx) => {
-          const pnl = getTraderPnl(t);
-          const isUp = pnl >= 0;
-          return (
-            <motion.button
-              key={t.handle}
-              whileHover={{ x: 3 }}
-              whileTap={{ scale: 0.985 }}
-              transition={SPRING_SNAPPY}
-              onClick={() => {
-                triggerHaptic(6);
-                navigate(`/trader/${t.handle}`);
-              }}
-              className="w-full flex items-center justify-between py-3 px-2 -mx-2 rounded-2xl hover:bg-white/[0.03] transition-colors text-left"
+      <div className="space-y-1.5">
+        {sortedTraders.length === 0 && tab === 'friends' ? (
+          <div className="rounded-2xl bg-[#0E0C1A] border border-white/[0.07] py-12 px-4 text-center space-y-3">
+            <Users className="w-8 h-8 text-[#4F6BFF] mx-auto opacity-80" />
+            <div className="text-sm font-bold text-white">No followed or copied traders yet</div>
+            <p className="text-xs text-[#8A899E] max-w-xs mx-auto">
+              Follow or copy top traders from the Leaderboard and choose your copy-trade investment amount.
+            </p>
+            <button
+              onClick={() => setTab('leaderboard')}
+              className="rounded-xl bg-[#4F6BFF] hover:bg-[#5E78FF] px-5 py-2 text-xs font-bold text-white"
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <RankBadge rank={idx + 1} />
-                <div
-                  className={`w-10 h-10 rounded-full bg-gradient-to-br ${t.avatarBg} flex items-center justify-center text-xs font-extrabold text-white shrink-0 overflow-hidden`}
-                >
-                  {t.avatarUrl ? (
-                    <img src={t.avatarUrl} alt={t.name} className="w-full h-full object-cover" />
-                  ) : (
-                    t.avatarText
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[15px] font-bold text-white truncate flex items-center gap-1.5">
-                    <span>{t.name}</span>
-                    {t.badge && <span className="text-xs">{t.badge}</span>}
+              Browse Leaderboard
+            </button>
+          </div>
+        ) : (
+          sortedTraders.map((t, idx) => {
+            const pnl = getTraderPnl(t);
+            const isUp = pnl >= 0;
+            const isCopying = !!t.isCopying && (t.copyAmount || 0) > 0;
+            const isFollowingTrader = !!t.isFollowing || following.includes(t.handle);
+            const minCopy = t.minCopyAmount ?? 100;
+            return (
+              <motion.div
+                key={t.handle}
+                whileHover={{ x: 2 }}
+                transition={SPRING_SNAPPY}
+                onClick={() => {
+                  triggerHaptic(6);
+                  navigate(`/trader/${t.handle}`);
+                }}
+                className="w-full cursor-pointer flex items-center justify-between gap-2 py-3 px-2.5 -mx-2 rounded-2xl hover:bg-white/[0.03] transition-colors text-left"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <RankBadge rank={idx + 1} />
+                  <div
+                    className={`w-10 h-10 rounded-full bg-gradient-to-br ${t.avatarBg} flex items-center justify-center text-xs font-extrabold text-white shrink-0 overflow-hidden`}
+                  >
+                    {t.avatarUrl ? (
+                      <img src={t.avatarUrl} alt={t.name} className="w-full h-full object-cover" />
+                    ) : (
+                      t.avatarText
+                    )}
                   </div>
-                  <div className="text-xs text-[#8A899E] truncate">@{t.handle}</div>
+                  <div className="min-w-0">
+                    <div className="text-[15px] font-bold text-white truncate flex items-center gap-1.5">
+                      <span className="truncate">{t.name}</span>
+                      {t.badge && <span className="text-xs shrink-0">{t.badge}</span>}
+                      {isCopying ? (
+                        <span className="shrink-0 rounded-md bg-[#00D26A]/15 border border-[#00D26A]/35 px-1.5 py-0.5 text-[10px] font-extrabold text-[#00D26A]">
+                          Copying ${(t.copyAmount || 0).toLocaleString()}
+                        </span>
+                      ) : isFollowingTrader ? (
+                        <span className="shrink-0 rounded-md bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-bold text-[#B8B7CA]">
+                          Following
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="text-xs text-[#8A899E] truncate flex items-center gap-2">
+                      <span>@{t.handle}</span>
+                      <span className="text-[10px] text-[#6D85FF] font-semibold">
+                        Min ${minCopy.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-              </div>
 
-              <div className="text-right shrink-0">
-                <div
-                  className={`text-[15px] font-bold tabular-nums ${
-                    isUp ? 'text-[#00D26A]' : 'text-[#FF4D2E]'
-                  }`}
-                >
-                  {isUp ? '+' : '-'}$
-                  {Math.abs(pnl).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </div>
-                <div className="mt-1 flex items-center justify-end -space-x-1">
-                  {t.holdings.slice(0, 3).map((sym) => (
-                    <span
-                      key={sym}
-                      className="w-4 h-4 rounded-full bg-[#1D1B30] border border-[#06040F] flex items-center justify-center text-[7px] font-extrabold text-white"
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <div className="text-right">
+                    <div
+                      className={`text-[14px] sm:text-[15px] font-bold tabular-nums ${
+                        isUp ? 'text-[#00D26A]' : 'text-[#FF4D2E]'
+                      }`}
                     >
-                      {sym.slice(0, 1)}
-                    </span>
-                  ))}
-                  <span className="pl-2 text-[10px] font-bold text-[#8A899E]">
-                    {t.tradesCount}+
-                  </span>
+                      {isUp ? '+' : '-'}$
+                      {Math.abs(pnl).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </div>
+                    <div className="mt-0.5 flex items-center justify-end -space-x-1">
+                      {t.holdings.slice(0, 3).map((sym) => (
+                        <span
+                          key={sym}
+                          className="w-4 h-4 rounded-full bg-[#1D1B30] border border-[#06040F] flex items-center justify-center text-[7px] font-extrabold text-white"
+                        >
+                          {sym.slice(0, 1)}
+                        </span>
+                      ))}
+                      <span className="pl-2 text-[10px] font-bold text-[#8A899E]">
+                        {t.tradesCount}+
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      triggerHaptic(8);
+                      setCopyTraderModalTarget(t);
+                    }}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
+                      isCopying
+                        ? 'bg-[#00D26A]/15 border border-[#00D26A]/35 text-[#00D26A] hover:bg-[#00D26A]/25'
+                        : 'bg-[#4F6BFF] hover:bg-[#5E78FF] text-white'
+                    }`}
+                  >
+                    {isCopying ? 'Manage' : 'Copy'}
+                  </button>
                 </div>
-              </div>
-            </motion.button>
-          );
-        })}
+              </motion.div>
+            );
+          })
+        )}
       </div>
 
       {/* Clan Detail Sheet */}

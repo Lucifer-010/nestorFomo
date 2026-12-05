@@ -33,6 +33,10 @@ export interface FomoTrader {
   avatarUrl?: string | null;
   winRateMin?: number;
   winRateMax?: number;
+  minCopyAmount?: number;
+  isFollowing?: boolean;
+  isCopying?: boolean;
+  copyAmount?: number;
   bio: string;
   pnl30d: number;
   pnl7d: number;
