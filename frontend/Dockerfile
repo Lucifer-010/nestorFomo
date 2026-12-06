@@ -9,6 +9,7 @@ CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "3000"]
 
 # Stage 2: Production Builder (compiles React SPA with production API URL)
 FROM node:22-alpine AS builder
+ENV NODE_OPTIONS="--max-old-space-size=1024"
 WORKDIR /app
 COPY package*.json ./
 RUN npm install --no-audit --no-fund

@@ -1,7 +1,16 @@
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    command: postgres -c shared_buffers=128MB -c work_mem=4MB -c max_connections=50
+    mem_limit: 256m
+    logging: *default-logging
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-broker}
       POSTGRES_USER: ${POSTGRES_USER:-broker}
@@ -17,6 +26,9 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    command: redis-server --maxmemory 128mb --maxmemory-policy allkeys-lru
+    mem_limit: 160m
+    logging: *default-logging
     volumes:
       - redis_data:/data
     healthcheck:
@@ -29,6 +41,8 @@ services:
     image: cgr.dev/chainguard/minio:latest
     restart: unless-stopped
     command: server /data --console-address ":9001"
+    mem_limit: 256m
+    logging: *default-logging
     environment:
       MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin_change_me}
@@ -47,7 +61,11 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: runtime
+    image: nestorfomo-web:latest
     restart: unless-stopped
+    mem_limit: 512m
+    logging: *default-logging
     env_file:
       - .env
     environment:
@@ -92,6 +110,8 @@ services:
       dockerfile: Dockerfile
       target: development
     restart: unless-stopped
+    mem_limit: 512m
+    logging: *default-logging
     ports:
       - "3000:3000"
     environment:
@@ -100,11 +120,11 @@ services:
       - web
 
   celery:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: nestorfomo-web:latest
     restart: unless-stopped
-    command: ["celery", "-A", "core", "worker", "-l", "info", "--concurrency=2"]
+    mem_limit: 384m
+    logging: *default-logging
+    command: ["celery", "-A", "core", "worker", "-l", "info", "--concurrency=2", "--max-tasks-per-child=200"]
     env_file:
       - .env
     environment:
@@ -127,6 +147,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      web:
+        condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "celery -A core inspect ping -d celery@$$HOSTNAME"]
       interval: 30s
@@ -135,10 +157,10 @@ services:
       start_period: 15s
 
   celery-beat:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: nestorfomo-web:latest
     restart: unless-stopped
+    mem_limit: 192m
+    logging: *default-logging
     command: ["celery", "-A", "core", "beat", "-l", "info"]
     env_file:
       - .env
@@ -152,6 +174,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      web:
+        condition: service_started
     healthcheck:
       test: ["CMD", "python", "-c", "import glob; assert any('beat' in open(p,'rb').read().decode('utf-8','ignore') for p in glob.glob('/proc/[0-9]*/cmdline'))"]
       interval: 30s

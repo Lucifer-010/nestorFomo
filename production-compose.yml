@@ -3,10 +3,19 @@
 # Backend:  https://api.fomoasset.com
 # Frontend: https://fomoasset.com (and https://www.fomoasset.com)
 
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    command: postgres -c shared_buffers=128MB -c work_mem=4MB -c max_connections=50
+    mem_limit: 256m
+    logging: *default-logging
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-fomoasset_db}
       POSTGRES_USER: ${POSTGRES_USER:-fomoasset_user}
@@ -15,7 +24,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fomoasset_user} -d ${POSTGRES_DB:-fomoasset_db}"]
-      interval: 5s
+      interval: 10s
       timeout: 5s
       retries: 5
     networks:
@@ -24,11 +33,14 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    command: redis-server --maxmemory 128mb --maxmemory-policy allkeys-lru
+    mem_limit: 160m
+    logging: *default-logging
     volumes:
       - redis_data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
+      interval: 10s
       timeout: 5s
       retries: 5
     networks:
@@ -38,6 +50,8 @@ services:
     image: cgr.dev/chainguard/minio:latest
     restart: unless-stopped
     command: server /data --console-address ":9001"
+    mem_limit: 256m
+    logging: *default-logging
     environment:
       MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin_change_me}
@@ -53,11 +67,15 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: backend
+    image: fomoasset-backend:latest
     restart: unless-stopped
+    mem_limit: 512m
+    logging: *default-logging
     command: >-
       sh -c "python manage.py migrate --noinput &&
       python manage.py seed_broker &&
-      gunicorn core.wsgi:application --bind 0.0.0.0:8000 --workers 4 --timeout 120 --access-logfile - --error-logfile -"
+      gunicorn core.wsgi:application --bind 0.0.0.0:8000 --workers 2 --threads 2 --timeout 120 --max-requests 1000 --max-requests-jitter 100 --access-logfile - --error-logfile -"
     expose:
       - "8000"
     volumes:
@@ -105,11 +123,11 @@ services:
       - "traefik.http.services.fomoasset-api.loadbalancer.server.port=8000"
 
   celery_worker:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: fomoasset-backend:latest
     restart: unless-stopped
-    command: celery -A core worker -l info --concurrency=4
+    mem_limit: 384m
+    logging: *default-logging
+    command: celery -A core worker -l info --concurrency=2 --max-tasks-per-child=200
     volumes:
       - media_data:/app/media
     env_file:
@@ -134,14 +152,16 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      web:
+        condition: service_started
     networks:
       - internal
 
   celery_beat:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: fomoasset-backend:latest
     restart: unless-stopped
+    mem_limit: 192m
+    logging: *default-logging
     command: celery -A core beat -l info
     volumes:
       - media_data:/app/media
@@ -160,6 +180,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      web:
+        condition: service_started
     networks:
       - internal
 
@@ -172,6 +194,8 @@ services:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-https://api.fomoasset.com}
         VITE_FRONTEND_URL: ${VITE_FRONTEND_URL:-https://fomoasset.com}
     restart: unless-stopped
+    mem_limit: 128m
+    logging: *default-logging
     expose:
       - "3000"
     networks:
