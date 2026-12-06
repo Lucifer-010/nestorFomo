@@ -206,7 +206,7 @@ export const FomoSettingsPage: React.FC = () => {
   const handleLogout = async () => {
     triggerHaptic(12);
     await logout();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const ToggleRow: React.FC<{

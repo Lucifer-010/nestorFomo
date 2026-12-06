@@ -22,6 +22,10 @@ function getCookie(name: string): string | null {
 
 let cachedCsrfToken: string | null = null;
 
+export function clearCsrfToken(): void {
+  cachedCsrfToken = null;
+}
+
 export async function fetchCsrfToken(): Promise<string> {
   const cookieVal = getCookie('csrftoken');
   if (cookieVal) {
@@ -59,11 +63,24 @@ export async function apiRequest<T = any>(
     }
   }
 
-  const response = await fetch(resolveApiUrl(endpoint), {
+  let response = await fetch(resolveApiUrl(endpoint), {
     ...options,
     headers,
     credentials: 'include',
   });
+
+  if (response.status === 403 && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+    cachedCsrfToken = null;
+    const freshToken = await fetchCsrfToken();
+    if (freshToken) {
+      headers.set('X-CSRFToken', freshToken);
+      response = await fetch(resolveApiUrl(endpoint), {
+        ...options,
+        headers,
+        credentials: 'include',
+      });
+    }
+  }
 
   const contentType = response.headers.get('content-type');
   const isJson = contentType && contentType.includes('application/json');

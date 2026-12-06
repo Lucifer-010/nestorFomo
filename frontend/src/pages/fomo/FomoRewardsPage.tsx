@@ -28,6 +28,7 @@ export const FomoRewardsPage: React.FC = () => {
     referralEarned: number;
     creatorEarned: number;
     referralCode: string;
+    commissionPct: number;
     milestones: Milestone[];
   }>({
     totalEarned: 0,
@@ -36,6 +37,7 @@ export const FomoRewardsPage: React.FC = () => {
     referralEarned: 0,
     creatorEarned: 0,
     referralCode: user?.profile?.referral_code || user?.username || 'fomo_trader',
+    commissionPct: 20,
     milestones: [],
   });
   const [claimingKey, setClaimingKey] = useState<string | null>(null);
@@ -51,6 +53,7 @@ export const FomoRewardsPage: React.FC = () => {
           referralEarned: res.referralEarned ?? 0,
           creatorEarned: res.creatorEarned ?? 0,
           referralCode: res.referralCode || user?.profile?.referral_code || 'fomo_trader',
+          commissionPct: res.commissionPct ?? 20,
           milestones: res.milestones || [],
         });
       }
@@ -83,14 +86,32 @@ export const FomoRewardsPage: React.FC = () => {
     }
   };
 
-  const refLink = `fomo.family/r/${data.referralCode}`;
+  const siteHost = typeof window !== 'undefined' ? window.location.host : 'fomoasset.com';
+  const siteOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://fomoasset.com';
+  const refPath = `/r/${data.referralCode}`;
+  const fullRefUrl = `${siteOrigin}${refPath}`;
   const whole = Math.floor(data.totalEarned).toLocaleString('en-US');
   const decimals = (data.totalEarned % 1).toFixed(2).substring(1);
 
-  const copyRefLink = () => {
+  const copyRefLink = async () => {
     triggerHaptic(10);
-    navigator.clipboard?.writeText(`https://${refLink}`).catch(() => {});
-    showToast('Referral link copied');
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(fullRefUrl);
+      } else {
+        const el = document.createElement('textarea');
+        el.value = fullRefUrl;
+        el.style.position = 'fixed';
+        el.style.opacity = '0';
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+      }
+      showToast('Referral link copied');
+    } catch {
+      showToast(fullRefUrl);
+    }
   };
 
   return (
@@ -123,7 +144,7 @@ export const FomoRewardsPage: React.FC = () => {
       <div className="rounded-2xl overflow-hidden border border-white/[0.08] shadow-fomo-card">
         <div className="bg-gradient-to-r from-[#4F6BFF] to-[#3B55E6] px-4 py-3 flex items-center justify-center gap-2 text-sm font-bold text-white">
           <Gift className="w-4 h-4" />
-          <span>Refer and earn 25% of your friends’ fees</span>
+          <span>Refer and earn {data.commissionPct}% of your friends’ fees</span>
         </div>
         <motion.button
           whileTap={{ scale: 0.98 }}
@@ -132,7 +153,7 @@ export const FomoRewardsPage: React.FC = () => {
           className="w-full bg-[#0E0C1A] hover:bg-[#141224] px-5 py-4 flex items-center justify-center gap-3 transition-colors"
         >
           <span className="text-base font-bold">
-            <span className="text-[#8A899E]">fomo.family/r/</span>
+            <span className="text-[#8A899E]">{siteHost}/r/</span>
             <span className="text-white">{data.referralCode}</span>
           </span>
           <Share className="w-4 h-4 text-[#8A899E]" />
@@ -146,7 +167,7 @@ export const FomoRewardsPage: React.FC = () => {
             <Mail className="w-4 h-4 text-[#8A899E]" />
             <span>Referrals</span>
             <span className="rounded bg-[#4F6BFF]/20 text-[#6D85FF] px-1.5 py-0.5 text-[10px]">
-              25%
+              {data.commissionPct}%
             </span>
           </div>
           <div className="text-2xl font-extrabold text-white tabular-nums">

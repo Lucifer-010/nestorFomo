@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User } from '../types';
-import { apiRequest } from '../services/api';
+import { apiRequest, clearCsrfToken } from '../services/api';
 
 interface AuthContextType {
   user: User | null;
@@ -80,6 +80,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       await apiRequest('/api/auth/logout/', { method: 'POST' });
     } finally {
+      clearCsrfToken();
       setUser(null);
     }
   };

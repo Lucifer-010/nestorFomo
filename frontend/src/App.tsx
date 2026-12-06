@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { FomoStoreProvider } from './context/FomoStoreContext';
@@ -20,6 +20,11 @@ import { FomoHistoryPage } from './pages/fomo/FomoHistoryPage';
 import { FomoPortfolioPage } from './pages/fomo/FomoPortfolioPage';
 import { FomoAuthPage } from './pages/fomo/FomoAuthPage';
 import { FomoOnboardingPage } from './pages/fomo/FomoOnboardingPage';
+
+const ReferralRedirect: React.FC = () => {
+  const { code } = useParams<{ code: string }>();
+  return <Navigate to={code ? `/signup?ref=${encodeURIComponent(code)}` : '/signup'} replace />;
+};
 
 const RootRoute: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -84,6 +89,8 @@ export const App: React.FC = () => {
               <Route path="/landing" element={<FomoLandingPage />} />
               <Route path="/login" element={<FomoAuthPage initialMode="login" />} />
               <Route path="/signup" element={<FomoAuthPage initialMode="signup" />} />
+              <Route path="/r/:code" element={<ReferralRedirect />} />
+              <Route path="/r" element={<Navigate to="/signup" replace />} />
               <Route path="/onboarding" element={<FomoOnboardingPage />} />
 
               {/* Core 5-Tab Fomo App Flows */}

@@ -19,7 +19,13 @@ from app.chat_views import (
 def serve_react_app(request, *args, **kwargs):
     dist_index = settings.BASE_DIR / "frontend" / "dist" / "index.html"
     if dist_index.exists():
-        return HttpResponse(dist_index.read_text(encoding="utf-8"), content_type="text/html")
+        html = dist_index.read_text(encoding="utf-8")
+        og_img_abs = request.build_absolute_uri("/images/og-preview.png")
+        og_url_abs = request.build_absolute_uri()
+        html = html.replace('content="/images/og-preview.png"', f'content="{og_img_abs}"')
+        if 'property="og:url"' not in html:
+            html = html.replace("</head>", f'  <meta property="og:url" content="{og_url_abs}" />\n  </head>')
+        return HttpResponse(html, content_type="text/html")
     # Fallback to Django templates
     slug = kwargs.get("slug", "")
     if slug in DASH:

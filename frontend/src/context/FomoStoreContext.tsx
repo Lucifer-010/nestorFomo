@@ -371,6 +371,20 @@ export const FomoStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, []);
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      setTokensCash(0);
+      setPerpsCash(0);
+      setPositions([]);
+      setCopyTrades([]);
+      setFomoFollows([]);
+      setDeposits([]);
+      setCashouts([]);
+      setTransactions([]);
+      setWalletConnection(null);
+      setFollowing([]);
+      setLikedPosts([]);
+      setWatchlist(['BTC', 'SOL', 'ETH']);
+    }
     fetchLiveMarkets();
     refreshBackendData();
     const timer = setInterval(fetchLiveMarkets, 8000);

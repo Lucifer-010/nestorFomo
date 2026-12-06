@@ -14,7 +14,7 @@ from django.db.models import Q, Sum
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
 from django.utils import timezone
-from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 
 from .cache_utils import (
     KEY_DEPOSIT_METHODS,
@@ -393,9 +393,15 @@ def api_resend_otp(request):
     return JsonResponse({"ok": True, "message": f"Verification code resent to {_mask_email(otp_obj.email)}."})
 
 
+@csrf_exempt
 def api_logout(request):
     logout(request)
-    return JsonResponse({"ok": True})
+    response = JsonResponse({"ok": True})
+    response.delete_cookie(
+        settings.SESSION_COOKIE_NAME,
+        domain=getattr(settings, "SESSION_COOKIE_DOMAIN", None) or None,
+    )
+    return response
 
 
 # ---------------- Profile & Settings ---------------- #
