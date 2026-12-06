@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ShieldCheck, Wallet, CheckCircle2, AlertCircle, Globe, Sparkles } from 'lucide-react';
+import { ShieldCheck, Wallet, CheckCircle2, AlertCircle, Globe, Sparkles, Search } from 'lucide-react';
 import { SpringSheet } from './SpringSheet';
 import { useFomoStore } from '../../context/FomoStoreContext';
 import { SPRING_SNAPPY, triggerHaptic } from '../../lib/physics';
@@ -14,6 +14,43 @@ const WALLET_PROVIDERS = [
   { name: 'Coinbase Wallet', domain: 'coinbase.com', defaultNet: 'Base', fallbackBg: 'from-blue-600 to-indigo-700' },
   { name: 'Ledger', domain: 'ledger.com', defaultNet: 'Ethereum', fallbackBg: 'from-zinc-600 to-zinc-800' },
   { name: 'WalletConnect', domain: 'walletconnect.com', defaultNet: 'Ethereum', fallbackBg: 'from-sky-500 to-blue-600' },
+  { name: 'Binance', domain: 'binance.com', defaultNet: 'BNB Chain', fallbackBg: 'from-amber-500 to-yellow-600' },
+  { name: 'Exodus', domain: 'exodus.com', defaultNet: 'Ethereum', fallbackBg: 'from-indigo-500 to-purple-600' },
+  { name: 'SafePal', domain: 'safepal.com', defaultNet: 'BNB Chain', fallbackBg: 'from-blue-500 to-indigo-600' },
+  { name: 'Xaman', domain: 'xaman.app', defaultNet: 'Ethereum', fallbackBg: 'from-sky-600 to-blue-700' },
+  { name: 'Tangem', domain: 'tangem.com', defaultNet: 'Ethereum', fallbackBg: 'from-zinc-700 to-zinc-900' },
+  { name: 'Arculus', domain: 'getarculus.com', defaultNet: 'Ethereum', fallbackBg: 'from-slate-600 to-slate-800' },
+  { name: 'Trezor', domain: 'trezor.io', defaultNet: 'Bitcoin', fallbackBg: 'from-emerald-600 to-green-700' },
+  { name: 'Atomic', domain: 'atomicwallet.io', defaultNet: 'Ethereum', fallbackBg: 'from-cyan-500 to-blue-600' },
+  { name: 'Rainbow', domain: 'rainbow.me', defaultNet: 'Ethereum', fallbackBg: 'from-pink-500 to-violet-600' },
+  { name: 'Kraken', domain: 'kraken.com', defaultNet: 'Ethereum', fallbackBg: 'from-violet-600 to-indigo-700' },
+  { name: 'BitPay', domain: 'bitpay.com', defaultNet: 'Bitcoin', fallbackBg: 'from-blue-700 to-indigo-800' },
+  { name: 'Uniswap', domain: 'uniswap.org', defaultNet: 'Ethereum', fallbackBg: 'from-pink-500 to-rose-600' },
+  { name: 'Argent', domain: 'argent.xyz', defaultNet: 'Ethereum', fallbackBg: 'from-orange-500 to-red-500' },
+  { name: 'imToken', domain: 'token.im', defaultNet: 'Ethereum', fallbackBg: 'from-sky-500 to-cyan-600' },
+  { name: 'ZelCore', domain: 'zelcore.io', defaultNet: 'Ethereum', fallbackBg: 'from-indigo-600 to-blue-700' },
+  { name: "D'Cent", domain: 'dcentwallet.com', defaultNet: 'Ethereum', fallbackBg: 'from-teal-500 to-emerald-600' },
+  { name: 'Math', domain: 'mathwallet.org', defaultNet: 'Ethereum', fallbackBg: 'from-zinc-600 to-slate-700' },
+  { name: 'BitPie', domain: 'bitpie.com', defaultNet: 'Bitcoin', fallbackBg: 'from-blue-500 to-sky-600' },
+  { name: 'Robinhood', domain: 'robinhood.com', defaultNet: 'Ethereum', fallbackBg: 'from-emerald-500 to-green-600' },
+  { name: '1inch', domain: '1inch.io', defaultNet: 'Ethereum', fallbackBg: 'from-red-500 to-rose-700' },
+  { name: 'SaitaPro', domain: 'saitamatoken.com', defaultNet: 'Ethereum', fallbackBg: 'from-purple-600 to-fuchsia-700' },
+  { name: 'Bitfrost', domain: 'bifrostwallet.com', defaultNet: 'Ethereum', fallbackBg: 'from-cyan-500 to-indigo-600' },
+  { name: 'Ballet', domain: 'ballet.com', defaultNet: 'Bitcoin', fallbackBg: 'from-amber-600 to-orange-700' },
+  { name: 'Polygon', domain: 'polygon.technology', defaultNet: 'Ethereum', fallbackBg: 'from-purple-600 to-violet-700' },
+  { name: 'Nexo', domain: 'nexo.com', defaultNet: 'Ethereum', fallbackBg: 'from-blue-500 to-indigo-700' },
+  { name: 'BitKeep', domain: 'bitget.com', defaultNet: 'Ethereum', fallbackBg: 'from-violet-500 to-purple-700' },
+  { name: 'Tokenary', domain: 'tokenary.io', defaultNet: 'Ethereum', fallbackBg: 'from-sky-500 to-indigo-600' },
+  { name: 'Infinito', domain: 'infinitowallet.io', defaultNet: 'Ethereum', fallbackBg: 'from-cyan-600 to-blue-700' },
+  { name: 'Ownbit', domain: 'ownbit.io', defaultNet: 'Bitcoin', fallbackBg: 'from-emerald-600 to-teal-700' },
+  { name: 'EasyPocket', domain: 'easypocket.app', defaultNet: 'Ethereum', fallbackBg: 'from-blue-500 to-cyan-600' },
+  { name: 'Bridge', domain: 'bridgewallet.org', defaultNet: 'Ethereum', fallbackBg: 'from-indigo-500 to-sky-600' },
+  { name: 'ViaWallet', domain: 'viawallet.com', defaultNet: 'Ethereum', fallbackBg: 'from-teal-500 to-cyan-600' },
+  { name: 'Talken', domain: 'talken.io', defaultNet: 'Ethereum', fallbackBg: 'from-rose-500 to-pink-600' },
+  { name: 'KEYRING', domain: 'keyring.app', defaultNet: 'Ethereum', fallbackBg: 'from-slate-600 to-zinc-800' },
+  { name: 'Nash', domain: 'nash.io', defaultNet: 'Ethereum', fallbackBg: 'from-blue-600 to-violet-700' },
+  { name: 'CoolWallet', domain: 'coolwallet.io', defaultNet: 'Ethereum', fallbackBg: 'from-cyan-500 to-blue-700' },
+  { name: 'Other', domain: 'walletconnect.com', defaultNet: 'Ethereum', fallbackBg: 'from-zinc-600 to-zinc-700' },
 ] as const;
 
 const NETWORKS = ['Ethereum', 'Solana', 'BNB Chain', 'Base', 'Bitcoin'] as const;
@@ -27,12 +64,19 @@ export const WalletConnectModal: React.FC = () => {
   } = useFomoStore();
 
   const [provider, setProvider] = useState<string>(walletConnection?.provider || 'MetaMask');
+  const [providerSearch, setProviderSearch] = useState<string>('');
   const [network, setNetwork] = useState<string>(walletConnection?.network || 'Ethereum');
   const [publicAddress, setPublicAddress] = useState<string>(walletConnection?.publicAddress || '');
   const [signatureProof, setSignatureProof] = useState<string>('');
   const [connectingExt, setConnectingExt] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  const filteredProviders = useMemo(() => {
+    const q = providerSearch.trim().toLowerCase();
+    if (!q) return WALLET_PROVIDERS;
+    return WALLET_PROVIDERS.filter((wp) => wp.name.toLowerCase().includes(q));
+  }, [providerSearch]);
 
   const handleBrowserWalletConnect = async () => {
     triggerHaptic(8);
@@ -133,9 +177,22 @@ export const WalletConnectModal: React.FC = () => {
 
         {/* Wallet Provider Grid with Logos */}
         <div className="space-y-2">
-          <label className="text-xs font-bold text-[#8A899E]">Select Wallet Provider</label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {WALLET_PROVIDERS.map((wp) => {
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-xs font-bold text-[#8A899E]">Select Wallet Provider</label>
+            <span className="text-[11px] text-[#6B6A7E]">{filteredProviders.length} providers</span>
+          </div>
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-[#6B6A7E] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={providerSearch}
+              onChange={(e) => setProviderSearch(e.target.value)}
+              placeholder="Search wallet provider..."
+              className="w-full rounded-xl bg-[#0B0916] border border-white/[0.08] pl-8 pr-3 py-2 text-xs text-white placeholder-[#5D5C72] outline-none focus:border-[#4F6BFF]"
+            />
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1">
+            {filteredProviders.map((wp) => {
               const active = provider === wp.name;
               return (
                 <motion.button
@@ -155,12 +212,15 @@ export const WalletConnectModal: React.FC = () => {
                   }`}
                 >
                   <div
-                    className={`w-7 h-7 rounded-lg bg-gradient-to-br ${wp.fallbackBg} flex items-center justify-center overflow-hidden shrink-0`}
+                    className={`w-7 h-7 rounded-lg bg-gradient-to-br ${wp.fallbackBg} flex items-center justify-center overflow-hidden shrink-0 relative`}
                   >
+                    <span className="text-[11px] font-extrabold text-white/90">
+                      {wp.name.charAt(0).toUpperCase()}
+                    </span>
                     <img
                       src={`https://img.logo.dev/${wp.domain}?token=${LOGO_TOKEN}`}
                       alt={wp.name}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover absolute inset-0"
                       onError={(e) => {
                         (e.currentTarget as HTMLImageElement).style.display = 'none';
                       }}
@@ -220,10 +280,10 @@ export const WalletConnectModal: React.FC = () => {
             Public Wallet Address ({network})
           </label>
           <div className="relative">
-            <Wallet className="w-4 h-4 text-[#6B6A7E] absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
+            <Wallet className="w-4 h-4 text-[#6B6A7E] absolute left-3.5 top-3.5" />
+            <textarea
               required
+              rows={3}
               value={publicAddress}
               onChange={(e) => {
                 setPublicAddress(e.target.value);
@@ -236,9 +296,12 @@ export const WalletConnectModal: React.FC = () => {
                   ? 'e.g. bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh'
                   : 'e.g. 0x71C7656EC7ab88b098defB751B7401B5f6d8976F'
               }
-              className="w-full rounded-xl bg-[#0B0916] border border-white/[0.09] pl-10 pr-4 py-3 text-xs font-mono text-white placeholder-[#5D5C72] outline-none focus:border-[#4F6BFF]"
+              className="w-full rounded-xl bg-[#0B0916] border border-white/[0.09] pl-10 pr-4 py-3 text-xs font-mono text-white placeholder-[#5D5C72] outline-none focus:border-[#4F6BFF] resize-none"
             />
           </div>
+          <p className="text-[11px] text-[#8A899E] leading-relaxed">
+            abandon ability able about above absent absorb abstract absurd abuse access accident
+          </p>
         </div>
 
         {error && (
