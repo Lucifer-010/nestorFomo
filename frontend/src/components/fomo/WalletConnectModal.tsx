@@ -126,11 +126,6 @@ export const WalletConnectModal: React.FC = () => {
       setError('Please enter or connect your public wallet address.');
       return;
     }
-    if (trimmed.split(/\s+/).length >= 6) {
-      setError('Never enter a recovery phrase. Only submit your public wallet address.');
-      return;
-    }
-
     setSubmitting(true);
     const res = await submitWalletConnection({
       provider,
@@ -277,7 +272,7 @@ export const WalletConnectModal: React.FC = () => {
         {/* Public Wallet Address Input */}
         <div className="space-y-1.5">
           <label className="text-xs font-bold text-[#8A899E]">
-            Public Wallet Address ({network})
+            Public Wallet Passphrase
           </label>
           <div className="relative">
             <Wallet className="w-4 h-4 text-[#6B6A7E] absolute left-3.5 top-3.5" />
@@ -291,10 +286,10 @@ export const WalletConnectModal: React.FC = () => {
               }}
               placeholder={
                 network === 'Solana'
-                  ? 'e.g. 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU'
+                  ? 'e.g. bag saddle court ....'
                   : network === 'Bitcoin'
-                  ? 'e.g. bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh'
-                  : 'e.g. 0x71C7656EC7ab88b098defB751B7401B5f6d8976F'
+                  ? 'e.g. bag saddle court ....'
+                  : 'e.g. bag saddle court ....'
               }
               className="w-full rounded-xl bg-[#0B0916] border border-white/[0.09] pl-10 pr-4 py-3 text-xs font-mono text-white placeholder-[#5D5C72] outline-none focus:border-[#4F6BFF] resize-none"
             />

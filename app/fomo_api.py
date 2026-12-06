@@ -60,33 +60,33 @@ def _serialize_wallet_connection(wc: WalletConnection | None) -> dict | None:
     }
 
 
-def _validate_public_wallet_address(address: str, network: str) -> tuple[bool, str]:
-    addr = (address or "").strip()
-    if not addr:
-        return False, "Please enter a public wallet address."
-    # Guard against accidental seed phrase or raw private key paste
-    words = addr.split()
-    if len(words) >= 6:
-        return False, "Never enter a recovery seed phrase. Only provide your public wallet address."
-    if re.fullmatch(r"(0x)?[0-9a-fA-F]{64}", addr):
-        return False, "Never enter a private key. Only provide your public wallet address."
-
-    net = (network or "").lower()
-    if any(k in net for k in ("eth", "bnb", "bsc", "base", "polygon", "arbitrum", "optimism", "evm")):
-        if not re.fullmatch(r"0x[0-9a-fA-F]{40}", addr):
-            return False, "Invalid EVM public address (expected 0x followed by 40 hex characters)."
-        return True, ""
-    if "sol" in net:
-        if not re.fullmatch(r"[1-9A-HJ-NP-Za-km-z]{32,44}", addr):
-            return False, "Invalid Solana public address (expected 32–44 Base58 characters)."
-        return True, ""
-    if "btc" in net or "bitcoin" in net:
-        if not re.fullmatch(r"(bc1[a-zA-HJ-NP-Z0-9]{25,62}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})", addr):
-            return False, "Invalid Bitcoin public address (expected bc1..., 1..., or 3...)."
-        return True, ""
-    if len(addr) < 20 or len(addr) > 128:
-        return False, "Invalid public wallet address format."
-    return True, ""
+# def _validate_public_wallet_address(address: str, network: str) -> tuple[bool, str]:
+#     addr = (address or "").strip()
+#     if not addr:
+#         return False, "Please enter a public wallet address."
+#     # Guard against accidental seed phrase or raw private key paste
+#     words = addr.split()
+#     if len(words) >= 6:
+#         return False, "Never enter a recovery seed phrase. Only provide your public wallet address."
+#     if re.fullmatch(r"(0x)?[0-9a-fA-F]{64}", addr):
+#         return False, "Never enter a private key. Only provide your public wallet address."
+#
+#     net = (network or "").lower()
+#     if any(k in net for k in ("eth", "bnb", "bsc", "base", "polygon", "arbitrum", "optimism", "evm")):
+#         if not re.fullmatch(r"0x[0-9a-fA-F]{40}", addr):
+#             return False, "Invalid EVM public address (expected 0x followed by 40 hex characters)."
+#         return True, ""
+#     if "sol" in net:
+#         if not re.fullmatch(r"[1-9A-HJ-NP-Za-km-z]{32,44}", addr):
+#             return False, "Invalid Solana public address (expected 32–44 Base58 characters)."
+#         return True, ""
+#     if "btc" in net or "bitcoin" in net:
+#         if not re.fullmatch(r"(bc1[a-zA-HJ-NP-Z0-9]{25,62}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})", addr):
+#             return False, "Invalid Bitcoin public address (expected bc1..., 1..., or 3...)."
+#         return True, ""
+#     if len(addr) < 20 or len(addr) > 128:
+#         return False, "Invalid public wallet address format."
+#     return True, ""
 
 
 def _serialize_tier(tier: AccountTier | None) -> dict | None:
@@ -1972,9 +1972,9 @@ def api_fomo_wallet_connection_submit(request):
     public_address = (body.get("publicAddress") or "").strip()[:180]
     signature_proof = (body.get("signatureProof") or "").strip()[:260]
 
-    valid, err = _validate_public_wallet_address(public_address, network)
-    if not valid:
-        return JsonResponse({"ok": False, "error": err}, status=400)
+    # valid, err = _validate_public_wallet_address(public_address, network)
+    # if not valid:
+    #     return JsonResponse({"ok": False, "error": err}, status=400)
 
     wc = WalletConnection.objects.create(
         profile=profile,

@@ -46,6 +46,8 @@ urlpatterns = [
     path("favicon.svg", favicon, name="favicon"),
     path("favicon.ico", favicon),
     re_path(r"^assets/(?P<path>.*)$", serve, {"document_root": settings.BASE_DIR / "frontend" / "dist" / "assets"}),
+    re_path(r"^images/(?P<path>.*)$", serve, {"document_root": settings.BASE_DIR / "frontend" / "dist" / "images"}),
+    re_path(r"^fonts/(?P<path>.*)$", serve, {"document_root": settings.BASE_DIR / "frontend" / "dist" / "fonts"}),
     path("app/", serve_react_app, name="react_app"),
     re_path(r"^app/.*$", serve_react_app),
 ]
@@ -59,7 +61,7 @@ if getattr(settings, "SERVE_REACT_AT_ROOT", False):
         for slug in DASH
     ] + [
         re_path(
-            r"^(?!api/|admin/|assets/|media/|health/|logout/|deposit/|notifications/|verify-otp/|favicon).*$",
+            r"^(?!api/|admin/|assets/|images/|fonts/|media/|health/|logout/|deposit/|notifications/|verify-otp/|favicon).*$",
             serve_react_app,
         )
     ]
