@@ -285,36 +285,17 @@ export const FomoLandingPage: React.FC = () => {
             </nav>
           </div>
 
-          {/* Right: Desktop Store Badges + Login */}
+          {/* Right: Desktop Auth Actions */}
           <div className="hidden lg:flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setDownloadModalOpen(true)}
-              aria-label="Download on the App Store"
-              className="rounded-md bg-[#cbd0eb1a] backdrop-blur-md hover:opacity-80 hover:ring-1 hover:ring-[#474b52] transition-opacity duration-150"
-            >
-              <img
-                src="/images/landing/app-store-badge.svg"
-                alt="Download on the App Store"
-                width={120}
-                height={40}
-                className="block h-10 w-auto"
-              />
-            </button>
-            <button
-              type="button"
-              onClick={() => setDownloadModalOpen(true)}
-              aria-label="Get it on Google Play"
-              className="rounded-md bg-[#cbd0eb1a] backdrop-blur-md hover:opacity-80 hover:ring-1 hover:ring-[#474b52] transition-opacity duration-150"
-            >
-              <img
-                src="/images/landing/google-play-badge.svg"
-                alt="Get it on Google Play"
-                width={135}
-                height={40}
-                className="block h-10 w-auto"
-              />
-            </button>
+            {!isAuthenticated && (
+              <button
+                type="button"
+                onClick={handleStartTrading}
+                className="h-10 cursor-pointer whitespace-nowrap rounded-lg bg-[#516af6] px-5 font-bold text-[#f7f7f7] hover:bg-[#606AF7] transition-all duration-150 ease-out active:scale-[0.97]"
+              >
+                Sign up
+              </button>
+            )}
             <button
               type="button"
               onClick={handleLogin}
@@ -717,33 +698,21 @@ export const FomoLandingPage: React.FC = () => {
             </Link>
             <p className="text-[#9899a3] text-sm">where traders become legends.</p>
             <div className="flex gap-2 pt-2">
+              {!isAuthenticated && (
+                <button
+                  type="button"
+                  onClick={handleStartTrading}
+                  className="h-10 cursor-pointer whitespace-nowrap rounded-lg bg-[#516af6] px-5 font-bold text-[#f7f7f7] hover:bg-[#606AF7] transition-all duration-150 ease-out active:scale-[0.97]"
+                >
+                  Sign up
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => setDownloadModalOpen(true)}
-                aria-label="Download on the App Store"
-                className="rounded-md bg-[#cbd0eb1a] transition-opacity duration-150 hover:opacity-80"
+                onClick={handleLogin}
+                className="h-10 cursor-pointer whitespace-nowrap rounded-lg bg-[#12111a] px-5 font-bold ring-1 ring-[#cbd0eb1a] hover:opacity-80 transition-all duration-150 ease-out active:scale-[0.97]"
               >
-                <img
-                  src="/images/landing/app-store-badge.svg"
-                  alt="Download on the App Store"
-                  width={120}
-                  height={40}
-                  className="block h-10 w-auto"
-                />
-              </button>
-              <button
-                type="button"
-                onClick={() => setDownloadModalOpen(true)}
-                aria-label="Get it on Google Play"
-                className="rounded-md bg-[#cbd0eb1a] transition-opacity duration-150 hover:opacity-80"
-              >
-                <img
-                  src="/images/landing/google-play-badge.svg"
-                  alt="Get it on Google Play"
-                  width={135}
-                  height={40}
-                  className="block h-10 w-auto"
-                />
+                {isAuthenticated ? 'Dashboard' : 'Login'}
               </button>
             </div>
           </div>
